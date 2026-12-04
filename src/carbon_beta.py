@@ -11,6 +11,8 @@ carbon beta is  c*_i = - PV_i / MarketCap_i  (from Stage 1, Market scenario).
 
 Test: pooled panel  r_it = a_i + b_i r_mt + kappa * c*_i * r_EUA,t + e_it,  with kappa = 1 under full pricing and
 kappa = 0 if prices ignore carbon; standard errors clustered by week (shocks hit all firms in the same week).
+Main specification adds firm-specific loadings on Brent and TTF gas returns, because the EUA price co-moves with
+energy prices (fuel-switching) and energy is a direct cost for airlines and shippers.
 """
 import numpy as np
 import pandas as pd

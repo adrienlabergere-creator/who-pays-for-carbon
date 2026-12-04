@@ -80,7 +80,8 @@ def kappa_table(k: pd.DataFrame):
            "automotive": "Cars"}
     rows = []
     for _, r in k.iterrows():
-        name = lab.get(r["term"], r["term"]) + (" (2018--2026)" if r["sample"] == "2018-2026" else "")
+        suffix = {"2018-2026": " (2018--2026)", "no energy factors": " (no energy factors)"}.get(r["sample"], "")
+        name = lab.get(r["term"], r["term"]) + suffix
         p1 = "$<$0.001" if r["p_vs_1"] < 0.001 else f"{r['p_vs_1']:.3f}"
         rows.append(f"{name} & {r['kappa']:.2f} & ({r['se']:.2f}) & {r['p_vs_0']:.2f} & {p1} \\\\")
     (OUT / "kappa_rows.tex").write_text("\n".join(rows))

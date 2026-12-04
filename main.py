@@ -65,8 +65,9 @@ def main(quick=False):
     }
 
     print("    carbon-beta panel (weekly returns) ...")
-    cbr = carbon_beta.run(companies, stage1)
-    cbr_long = carbon_beta.run(companies, stage1, start="2018-01-01")
+    cbr = carbon_beta.run(companies, stage1, energy=True)            # main: with Brent and TTF gas factors
+    cbr_long = carbon_beta.run(companies, stage1, start="2018-01-01", energy=True)
+    cbr_noenergy = carbon_beta.run(companies, stage1, energy=False)
     cbr["betas"].to_csv(C.TABLES / "carbon_betas.csv", index=False)
     cbr["sector_portfolios"].to_csv(C.TABLES / "carbon_beta_sector_portfolios.csv", index=False)
     pooled, pooled_s = cbr["pooled"], cbr["pooled_sector"]
@@ -74,7 +75,11 @@ def main(quick=False):
                    "p_vs_0": pooled.pvalues["x"], "p_vs_1": float(pooled.t_test("x = 1").pvalue), "n": int(pooled.nobs)},
                   {"sample": "2018-2026", "term": "all", "kappa": cbr_long["pooled"].params["x"],
                    "se": cbr_long["pooled"].bse["x"], "p_vs_0": cbr_long["pooled"].pvalues["x"],
-                   "p_vs_1": float(cbr_long["pooled"].t_test("x = 1").pvalue), "n": int(cbr_long["pooled"].nobs)}]
+                   "p_vs_1": float(cbr_long["pooled"].t_test("x = 1").pvalue), "n": int(cbr_long["pooled"].nobs)},
+                  {"sample": "no energy factors", "term": "all", "kappa": cbr_noenergy["pooled"].params["x"],
+                   "se": cbr_noenergy["pooled"].bse["x"], "p_vs_0": cbr_noenergy["pooled"].pvalues["x"],
+                   "p_vs_1": float(cbr_noenergy["pooled"].t_test("x = 1").pvalue),
+                   "n": int(cbr_noenergy["pooled"].nobs)}]
     for term in [t for t in pooled_s.params.index if t.startswith("x:")]:
         kappa_rows.append({"sample": "2021-2026", "term": term.split("[")[1].rstrip("]"), "kappa": pooled_s.params[term],
                            "se": pooled_s.bse[term], "p_vs_0": pooled_s.pvalues[term],

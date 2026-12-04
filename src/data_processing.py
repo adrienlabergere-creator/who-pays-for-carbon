@@ -171,6 +171,14 @@ def load_weekly() -> pd.DataFrame:
         part = part.dropna()
         part["date"] = pd.to_datetime(part["date"].astype(float), unit="D", origin="1899-12-30")
         series[str(name)] = part.set_index("date")["value"]
+    xl = pd.ExcelFile(C.RAW / C.BLOOMBERG_FILE)
+    if "Brent TTF" in xl.sheet_names:                   # energy factors: Brent (CO1) and TTF gas (TZT1), in EUR
+        e = pd.read_excel(xl, sheet_name="Brent TTF", header=None)
+        for col, name in [(0, "Brent"), (3, "TTF gas")]:
+            part = e.iloc[:, [col, col + 1]].dropna()
+            part.columns = ["date", "value"]
+            part["date"] = pd.to_datetime(part["date"])
+            series[name] = part.set_index("date")["value"].astype(float)
     w = pd.DataFrame(series).sort_index()
     # some series are stamped on Saturday instead of Friday: align everything on the same weekly grid
     w = w.groupby(w.index.to_period("W-SAT")).last()
