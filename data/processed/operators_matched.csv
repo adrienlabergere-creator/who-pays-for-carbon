@@ -1,0 +1,196 @@
+company,sector,confidence,REGISTRY_CODE,IDENTIFIER_IN_REG,INSTALLATION_NAME,MAIN_ACTIVITY_TYPE_CODE,VERIFIED_EMISSIONS_2024,E2025,ALLOCATION_2025
+Aegean,aviation,high,GR,AEGEAN AIRLINES S.A.,20514,10,1140397.0,1137724.0,194219.0
+Aegean,aviation,high,GR,OLYMPIC AIR,34624,10,14676.0,12749.0,9858.0
+Air France-KLM,aviation,high,FR,AIR FRANCE,227,10,1898245.0,1893429.0,363648.0
+Air France-KLM,aviation,high,NL,KLM,1640,10,1787483.0,1788978.0,306847.0
+Air France-KLM,aviation,high,NL,Transavia Airlines,2723,10,1075853.0,963270.0,190673.0
+Air France-KLM,aviation,high,FR,TRANSAVIA FRANCE,32673,10,838452.0,864609.0,149323.0
+Finnair,aviation,high,FI,Finnair,1167,10,1182863.0,1216313.0,202753.0
+IAG,aviation,high,ES,Vueling Airlines SA,30190,10,2156840.0,2110620.0,404842.0
+IAG,aviation,high,ES,IBERIA LAE SA OPERADORA SU,1475,10,970477.0,935276.0,170469.0
+IAG,aviation,high,IT,British Airways PLC,590,10,938435.0,898940.0,173420.0
+IAG,aviation,high,IE,Aer Lingus Limited AOHA,132,10,759227.0,777782.0,140632.0
+IAG,aviation,high,ES,BA Euroflyer Limited,50192,10,207400.0,249105.0,31048.0
+IAG,aviation,high,ES,"Iberia Express, S.A.",38329,10,277174.0,188655.0,57596.0
+Jet2,aviation,high,ES,Jet2.com Limited,07532,10,1322596.0,1361541.0,226817.0
+Lufthansa,aviation,high,DE,Deutsche Lufthansa AG,1776,10,3485824.0,3223411.0,639360.0
+Lufthansa,aviation,high,DE,Eurowings GmbH,002034,10,2058584.0,2221075.0,376088.0
+Lufthansa,aviation,high,AT,Austrian Airlines AG,440,10,989984.0,985548.0,179030.0
+Lufthansa,aviation,high,BE,00908.BRUSSELS AIRLINES,00908,10,660641.0,695772.0,125196.0
+Lufthansa,aviation,high,IT,AIR DOLOMITI L.A.R.E.,11479,10,298445.0,349040.0,42957.0
+Lufthansa,aviation,high,DE,EW Discover GmbH,48305,10,243678.0,303482.0,27003.0
+Lufthansa,aviation,high,DE,Lufthansa City Airlines GmbH,50523,10,20539.0,135284.0,
+Lufthansa,aviation,high,DE,Lufthansa Cargo AG,3857,10,29470.0,30762.0,3623.0
+Norwegian,aviation,high,SE,Norwegian Air Sweden AOC AB,48827,10,1021263.0,1068861.0,158252.0
+Norwegian,aviation,high,NO,Norwegian Air Shuttle AOC,22212,10,1027474.0,962717.0,190971.0
+Norwegian,aviation,high,NO,Widerøe,5343,10,158200.0,162313.0,32426.0
+Ryanair,aviation,high,IE,Ryanair DAC,8651,10,12143012.0,12377125.0,2102703.0
+Ryanair,aviation,high,PL,Ryanair Sun S.A.,45504,10,94651.0,118589.0,18922.0
+Ryanair,aviation,high,IE,Ryanair UK Limited,46258,10,119091.0,111518.0,21463.0
+Wizz Air,aviation,high,HU,WIZZ AIR HUNGARY LTD,30078,10,1521567.0,1595658.0,359794.0
+Wizz Air,aviation,high,MT,Wizz Air Malta Ltd,49709,10,1456526.0,1567554.0,163801.0
+Wizz Air,aviation,high,RO,WIZZ AIR UK LIMITED,45347,10,150565.0,145759.0,30887.0
+Wizz Air,aviation,high,GR,WIZZ AIR ABU DHABI,47676,10,345.0,15.0,
+easyJet,aviation,high,AT,easyJet Europe Airline GMBH,45083,10,2413674.0,2560614.0,430354.0
+easyJet,aviation,high,ES,EASYJET UK LIMITED,46235,10,1563094.0,1623265.0,285802.0
+Buzzi,cement,high,PL,Dyckerhoff Polska Sp. z o.o.,Dyckerhoff Polska Sp. z o.o.,29,661578.0,782585.0,698487.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Robilante,29,716672.0,697435.0,635951.0
+Buzzi,cement,high,DE,134 - Anlagenkonto,Drehöfen  Deuna,29,663547.0,689842.0,642469.0
+Buzzi,cement,high,DE,123 - Anlagenkonto,Drehofenanlage 8 Lengerich,29,614049.0,621978.0,608428.0
+Buzzi,cement,high,CZ,Cement Hranice - rotační pec,Cement Hranice - rotační pec,29,460278.0,480960.0,474188.0
+Buzzi,cement,high,DE,121 - Anlagenkonto,Drehöfen Göllheim,29,501413.0,467084.0,553874.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Vernasca,29,424999.0,448573.0,412435.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Guidonia,29,439149.0,413744.0,395413.0
+Buzzi,cement,high,LU,Cimalux Rumelange,Cimalux Rumelange,29,257165.0,393955.0,298847.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Augusta,29,399895.0,325400.0,384627.0
+Buzzi,cement,high,DE,125 - Anlagenkonto,DY-Werk Geseke,29,221411.0,261429.0,203623.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Barletta,29,256534.0,259725.0,278277.0
+Buzzi,cement,high,DE,120 - Anlagenkonto,NAP-865 DY-Werk Amöneburg Weißofen,29,151988.0,167786.0,158174.0
+Buzzi,cement,high,DE,122 - Anlagenkonto,Drehofen 4 Lengerich,29,165192.0,167323.0,160458.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Siniscola,29,143478.0,154581.0,118631.0
+Buzzi,cement,medium,IT,Operator Account,Cementeria di Travesio,29,,,
+CEMEX,cement,high,PL,CEMENTOWNIA CHEŁM CEMEX,CEMENTOWNIA CHEŁM CEMEX,29,861257.0,975828.0,934812.0
+CEMEX,cement,high,DE,99 - Anlagenkonto,Zementwerk Rüdersdorf,29,581295.0,784737.0,736229.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U. - Alcanar","Cemex España Operaciones, S.L.U. - Alcanar",29,592206.0,609786.0,611176.0
+CEMEX,cement,high,HR,CEMEX HRVATSKA,CEMEX Hrvatska d.d.,29,637118.0,607011.0,798487.0
+CEMEX,cement,high,CZ,"CEMEX Czech Republic, s.r.o.","CEMEX Czech Republic, s.r.o.",29,443390.0,471167.0,440183.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U. - San Vicente","Cemex España Operaciones, S.L.U.-Inst. de San V.",29,446721.0,420123.0,568569.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U. - Castillejo","Cemex España Operaciones, S.L.U. - Castillejo",29,184140.0,301663.0,210365.0
+CEMEX,cement,high,PL,Cementownia Rudniki CEMEX,CEMENTOWNIA RUDNIKI CEMEX,29,274471.0,300240.0,261747.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U. - Morata de Jalón",Cemex España Operaciones S.L.U. Morata de Jalón,29,284496.0,258851.0,347644.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U. - Instalación de Gádor",Cemex España Operaciones - Instalación de Gádor,29,,0.0,0.0
+CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U.- Lloseta","Cemex España Operaciones, S.L.U.- LLoseta",29,,0.0,0.0
+CRH,cement,medium,PL,Cement Ożarów S.A. - Zakład Cementownia Ożarów,CEMENT OŻARÓW S.A. -Zakład Cementownia Ożarów,29,1621382.0,1575057.0,1546377.0
+CRH,cement,medium,IE,Operator Account,Irish Cement Limited (Platin Works),29,853150.0,903632.0,775697.0
+CRH,cement,medium,RO,Operator Account,ROMCIM SA-Punct de lucru Hoghiz,29,887398.0,775846.0,739289.0
+CRH,cement,medium,DE,101 - Anlagenkonto,Zementwerk Karsdorf,29,822765.0,757120.0,743110.0
+CRH,cement,medium,RO,Operator Account,ROMCIM SA-Punct de lucru Medgidia,29,863082.0,575006.0,781003.0
+CRH,cement,medium,FR,EQIOM LUMBRES,EQIOM Usine de Lumbres,29,366575.0,419243.0,284548.0
+CRH,cement,medium,DE,103 - Anlagenkonto,Zementwerk Wössingen,29,257863.0,375181.0,285836.0
+CRH,cement,medium,ES,"Cementos Lemona, S.A.","Cementos Lemona, S.A",29,333000.0,364756.0,379321.0
+CRH,cement,medium,IE,Operator Account,Irish Cement Limited (Limerick Works),29,446654.0,347281.0,487065.0
+CRH,cement,medium,FI,Parainen:FI54,Paraisten sementtitehdas,6,231438.0,320912.0,285165.0
+CRH,cement,medium,FR,EQIOM HEMING,EQIOM Usine d'Heming,29,424020.0,301980.0,402427.0
+CRH,cement,medium,FI,Lappeenranta:FI53,Lappeenrannan sementtitehdas,6,249215.0,278269.0,288934.0
+CRH,cement,medium,FR,EQIOM ROCHEFORT,EQIOM Usine de Rochefort,29,175257.0,196690.0,170205.0
+CRH,cement,medium,DE,111 - Anlagenkonto,"OPTERRA Karsdorf GmbH, Werk Sötenich",29,,,
+CRH,cement,medium,PL,Grupa Ożarów S.A. Zakład Cementownia Rejowiec,Grupa Ożarów S.A. Zakład Cementownia Rejowiec,29,,,
+Cementir,cement,high,DK,AalborgPortland,Aalborg Portland A/S,29,1436067.0,1380213.0,1290874.0
+Heidelberg Materials,cement,high,PL,Górażdże Cement S. A.,GÓRAŻDŻE CEMENT SPÓŁKA AKCYJNA,29,2507633.0,2259319.0,2372078.0
+Heidelberg Materials,cement,high,SE,Slitefabriken,Slitefabriken,29,1251990.0,1300270.0,1189447.0
+Heidelberg Materials,cement,high,BE,189 CCB Cimenterie Gaurain,CCB Cimenterie Gaurain,29,864048.0,1040446.0,762734.0
+Heidelberg Materials,cement,high,BE,027 Heidelberg Materials Benelux - Cimenterie Lixhe,Heidelberg Materials Benelux - Cimenterie Lixhe,29,816069.0,826247.0,924773.0
+Heidelberg Materials,cement,medium,IT,Rezzato,Cementeria di Rezzato,29,707551.0,798498.0,654069.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Burglengenfeld,Zementwerk Burglengenfeld,29,701212.0,786942.0,710927.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Couvrot,Heidelberg Materials France Ciments – Usine de Cou,29,782906.0,722343.0,647074.0
+Heidelberg Materials,cement,medium,IT,Calusco,Cementeria di Calusco d'Adda,29,739939.0,676000.0,704088.0
+Heidelberg Materials,cement,high,NO,Heidelberg Materials Sement Norge AS Sementfabrikk Dalen,Norcem AS avdeling Brevik,29,580832.0,619282.0,687400.0
+Heidelberg Materials,cement,medium,RO,Operator Account,Fabrica de ciment Chiscadaga,29,572148.0,589217.0,531391.0
+Heidelberg Materials,cement,medium,RO,Operator Account,Fabrica de ciment Tasca,29,571913.0,586311.0,496381.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Geseke,Zementwerk Geseke,29,655989.0,566283.0,531141.0
+Heidelberg Materials,cement,high,BE,025 Heidelberg Materials Benelux - Cimenterie Antoing,Heidelberg Materials Benelux - Cimenterie Antoing,29,641452.0,562540.0,606231.0
+Heidelberg Materials,cement,medium,RO,Operator Account,Fabrica de ciment Fieni,29,614797.0,542932.0,556755.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Lengfurt,Zementwerk Lengfurt,29,627010.0,519446.0,551386.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Ennigerloh,Zementwerk Ennigerloh,29,350093.0,501705.0,397993.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Schelklingen,Zementwerk Schelklingen,29,524450.0,486600.0,427595.0
+Heidelberg Materials,cement,high,CZ,Heidelberg Materials - záv. Mokrá,Heidelberg Materials CZ - závod Mokrá,29,452565.0,454903.0,418504.0
+Heidelberg Materials,cement,medium,IT,Matera,Cementeria di Matera,29,416515.0,445540.0,338792.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine d’Airvault,Heidelberg Materials France Ciments Usine d’Airvau,29,455081.0,439415.0,432486.0
+Heidelberg Materials,cement,high,CZ,Heidelberg Materials - záv.Radotín,Heidelberg Materials CZ - závod Radotín,29,384851.0,361390.0,384067.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Beaucaire,Heidelberg Materials France Ciments – Usine de Bea,29,362255.0,334525.0,326584.0
+Heidelberg Materials,cement,medium,ES,Cementos Alfa S.A. - Instalación de Mataporquera,Cementos Alfa S.A. Fábrica de Mataporquera,29,292277.0,313978.0,312098.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Bussac Forêt,Heidelberg Materials France Ciments – Usine de Bus,29,274389.0,310941.0,163404.0
+Heidelberg Materials,cement,medium,IT,Colleferro,Cementeria di Colleferro,29,335379.0,307679.0,304654.0
+Heidelberg Materials,cement,high,ES,"Heidelberg Materials Hispania Cementos, S.A. - Arrigorriaga","Heidelberg Materials Hispania Cementos, S.A.",29,282808.0,274547.0,281016.0
+Heidelberg Materials,cement,medium,IT,Isola,Cementeria di Isola delle Femmine,29,203202.0,245684.0,184667.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Ranville,Heidelberg Materials France Ciments Usine de Ranvi,29,254899.0,244572.0,231900.0
+Heidelberg Materials,cement,high,NO,Heidelberg Materials Sement Norge AS Sementfabrikk Kjøpsvik,Norcem AS avdeling Kjøpsvik,29,256417.0,221763.0,262866.0
+Heidelberg Materials,cement,high,SE,Skövdefabriken,Skövdefabriken,29,246264.0,199246.0,235525.0
+Heidelberg Materials,cement,high,GR,TSIMXAL,HALYPS BUILDING MATERIALS S.A (HALYPS CEMENT),29,180629.0,195429.0,192380.0
+Heidelberg Materials,cement,medium,IT,Samatzai,Cementeria di Samatzai,29,120316.0,152260.0,99429.0
+Heidelberg Materials,cement,medium,IT,Sarche,Cementeria di Sarche,29,86288.0,112832.0,73472.0
+Heidelberg Materials,cement,high,FR,HEIDELBERG Materials France SOCLI- Usine d'Izaourt,Heidelberg Materials France Socli,29,16846.0,16510.0,12198.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Hannover,Zementwerk Hannover,29,100410.0,6165.0,213353.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Beffes,Heidelberg Materials France Ciments – Usine de Bef,29,121124.0,5604.0,270381.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Paderborn,Zementwerk Paderborn,29,6718.0,4708.0,31671.0
+Heidelberg Materials,cement,high,ES,"Heidelberg Materials Hispania Cementos, S.A. - Añorga","Heidelberg Materials Hispania Cementos, S.A.",29,63542.0,259.0,136035.0
+Heidelberg Materials,cement,high,DE,HMAG_Zementwerk Leimen,Zementwerk Leimen,29,3766.0,0.0,0.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Cruas,Heidelberg Materials France Ciments – Usine de Cru,29,,0.0,0.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Villiers-au-Bouin,Heidelberg Materials France Ciments – Usine de Vil,29,160629.0,0.0,174496.0
+Heidelberg Materials,cement,high,FR,Heidelberg Materials France Ciments – Usine de Gargenville,Heidelberg Materials France Ciments – Usine de Gar,29,,,126368.0
+Heidelberg Materials,cement,high,SE,Degerhamnsfabriken,Degerhamnsfabriken,29,,,
+Heidelberg Materials,cement,medium,IT,Operator Account,Italcementi-Cementeria di Sarche di Calavino,29,,,
+Holcim,cement,high,PL,Holcim Polska S.A. oddział w Bielawach,Holcim Polska S.A. oddział w Bielawach,29,881411.0,967930.0,934494.0
+Holcim,cement,high,RO,Operator Account,Holcim (Romania) SA,29,1017305.0,958172.0,1017176.0
+Holcim,cement,medium,GR,AGETHRAVOL,ΕΡΓΟΣΤΑΣΙΟ ΒΟΛΟΥ,29,1031334.0,882333.0,1106255.0
+Holcim,cement,medium,DE,92 - Anlagenkonto,Werk Lägerdorf,29,939156.0,816206.0,899463.0
+Holcim,cement,high,RO,Operator Account,Holcim (Romania) SA,29,887289.0,800368.0,926885.0
+Holcim,cement,high,FR,Lafarge Ciments Usine St Pierre La Cour,Lafarge Ciments- Usine de St Pierre La Cour,29,784744.0,764734.0,809749.0
+Holcim,cement,medium,GR,AGETHRAII,ΕΡΓΟΣΤΑΣΙΟ ΜΥΛΑΚΙΟΥ,29,807924.0,685576.0,861776.0
+Holcim,cement,high,PL,Holcim Polska S.A. - Cementownia Małogoszcz,Holcim Polska S.A. - Cementownia Małogoszcz,29,782196.0,672247.0,845997.0
+Holcim,cement,high,ES,"LafargeHolcim España, S.A.U.- Instalación de Carboneras",LafargeHolcim España SAU Instalación de Carboneras,29,671875.0,671019.0,616607.0
+Holcim,cement,high,BE,242 Holcim Cimenterie Obourg,Holcim Cimenterie Obourg,29,748528.0,622346.0,635917.0
+Holcim,cement,high,ES,"LafargeHolcim España, S.A.U.- Instalación de Sagunto","LafargeHolcim España,SAU - Instalación de Sagunto",29,648186.0,573761.0,529500.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine du Teil,Lafarge Ciments - Usine du Teil,29,539999.0,494861.0,482243.0
+Holcim,cement,medium,DE,93 - Anlagenkonto,Werk Höver,29,538049.0,482790.0,554583.0
+Holcim,cement,high,AT,Lafarge Perlmooser Mannersdorf,Holcim Mannersdorf,29,435371.0,432297.0,520879.0
+Holcim,cement,high,BG,Holcim Bulgaria -Beli Izvor,Holcim Bulgaria -Beli Izvor,29,390115.0,430994.0,421514.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de Port La Nouvelle,Lafarge Ciments - Usine de Port La Nouvelle,29,394002.0,405318.0,388561.0
+Holcim,cement,high,ES,"LafargeHolcim España, S.A.U.- Instalación de Villaluenga de la Sagra","LafargeHolcim España,SAU - Villaluenga de la Sagra",29,456702.0,403593.0,529074.0
+Holcim,cement,high,CZ,"Holcim (Česko), a.s.","Holcim (Česko), a.s. - Cementárna Čížkovice",29,334528.0,386464.0,341689.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de Martres Tolosane,Lafarge Ciments - Usine de Martres Tolosane,29,369432.0,327110.0,352484.0
+Holcim,cement,high,ES,"LafargeHolcim España, S.A.U.- Instalación de Moncada y Reixac","LafargeHolcim España,SAU Ins.Montcada y Reixac",29,341157.0,317357.0,321027.0
+Holcim,cement,high,AT,Lafarge Perlmooser Retznei,Holcim Retznei,29,267300.0,264932.0,272659.0
+Holcim,cement,high,HR,Holcim Hrvatska,Holcim (Hrvatska) d.o.o.,29,298974.0,252172.0,253446.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de Val d'Azergues,Lafarge Ciments - Usine de Val d'Azergues,29,226569.0,220168.0,216576.0
+Holcim,cement,high,FR,Holcim Haut Rhin,HOLCIM HAUT RHIN - Usine d'Altkirch,29,201259.0,201136.0,207104.0
+Holcim,cement,medium,DE,131 - Anlagenkonto,Anlage zum Brennen von Ölschiefer - Blöcke 1bis 4,29,171434.0,165954.0,163208.0
+Holcim,cement,medium,DE,130 - Anlagenkonto,Drehrohrofen Dotternhausen,29,400935.0,158393.0,426586.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de La Malle,Lafarge Ciments - Usine de La Malle,29,198644.0,129384.0,249889.0
+Holcim,cement,high,HU,Holcim Magyarország Kft.,Királyegyházi Cementgyár,29,241421.0,80368.0,290149.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de Cruas,Lafarge Ciments - Usine de Cruas,29,47318.0,39673.0,46844.0
+Holcim,cement,high,ES,"LafargeHolcim España, S.A.U. - Instalación de Jeréz de la Frontera",Instalación de Jerez de la Frontera,29,99.0,204.0,381.0
+Holcim,cement,high,FR,Lafarge Ciments - Usine de Contes,Lafarge Ciments - Usine de Contes,29,,0.0,0.0
+Holcim,cement,high,SI,LC CO2,"Lafarge Cement, d.o.o.",29,,0.0,
+Holcim,cement,high,ES,Holcim España S.A. (Instalación de Lorca),Holcim España S.A. (Instalación de Lorca),29,,,
+Holcim,cement,high,ES,Holcim España S.A. (Instalación de Yeles),Holcim España S.A. (Instalación de Yeles),29,,,
+Holcim,cement,high,FR,Lafarge Ciments - Usine de La Couronne,Lafarge Ciments - Usine de La Couronne,29,,,
+Holcim,cement,high,FR,Lafarge Ciments - Usine du Havre,Lafarge Ciments - Usine du Havre,29,,,
+Holcim,cement,high,GB,Westbury,Lafarge Cement UK PLC,6,,,
+Holcim,cement,high,HU,Operator Account:HU88,Holcim Hun. Cementipari Rt.,6,,,
+Holcim,cement,high,HU,Operator Account:HU87,Holcim Hun. Cementipari Rt. Lábatlani Cementgyár,29,,,
+Titan,cement,high,GR,TITANVOIOT,ΕΡΓΟΣΤΑΣΙΟ ΚΑΜΑΡΙΟΥ ΒΟΙΩΤΙΑΣ,29,1186506.0,978694.0,1065233.0
+Titan,cement,high,GR,TITANDREP,ΕΡΓΟΣΤΑΣΙΟ ΔΡΕΠΑΝΟΥ ΑΧΑΪΑΣ,29,552379.0,666890.0,612053.0
+Titan,cement,high,GR,TITANTHES,ΕΡΓΟΣΤΑΣΙΟ ΘΕΣΣΑΛΟΝΙΚΗΣ,29,606277.0,556931.0,652938.0
+Titan,cement,high,BG,Zlatna Panega,Zlatna Panega Cement,29,407347.0,332218.0,377357.0
+Titan,cement,high,GR,TITANELEFS,ΕΡΓΟΣΤΑΣΙΟ ΕΛΕΥΣΙΝΑΣ,29,,,
+Vicat,cement,high,FR,VICAT-MONTALIEU,VICAT Usine de Montalieu,29,621984.0,678993.0,683071.0
+Vicat,cement,high,FR,VICAT-PEILLE,CIMENTERIE VICAT - Grave de Peille,29,398534.0,368008.0,345161.0
+Vicat,cement,high,FR,VICAT-XEUILLEY,VICAT Usine de Xeuilley,29,287876.0,284767.0,276859.0
+Vicat,cement,high,FR,VICAT - LA PERELLE,LA PERELLE,29,23541.0,25022.0,17687.0
+Vicat,cement,high,FR,VICAT-VIZILLE,VICAT- PAPETERIE VIZILLE,29,898.0,1036.0,4635.0
+DFDS,shipping,high,DK,DFDS A/S,DFDS A/S,50,771112.0,684429.0,
+DFDS,shipping,high,FR,DFDS DENIZCILIK VE TASIMACILIK,DFDS DENIZCILIK VE TASIMACILIK ANONIM SIRKETI,50,356446.0,361695.0,
+DFDS,shipping,high,LT,AB DFDS SEAWAYS,AB DFDS SEAWAYS,50,253798.0,249662.0,
+Hapag-Lloyd,shipping,high,DE,MOHA Account - Hapag-Lloyd Aktiengesellschaft,Hapag-Lloyd Aktiengesellschaft,50,540222.0,985672.0,
+Hoegh Autoliners,shipping,high,NO,HAM MOH Account (MOHA - EU ETS),Höegh Autoliners Management AS,50,158778.0,146228.0,
+Maersk,shipping,high,DK,MAERSK A/S,MAERSK A/S,50,3195637.0,3435479.0,
+Maersk,shipping,high,ES,"MAERSK LINE, LIMITED","MAERSK LINE, LIMITED",50,422121.0,144354.0,
+Odfjell,shipping,high,NO,OMAS Maritime Operator Holding Account,Odfjell Management AS,50,128380.0,134044.0,
+Stolt-Nielsen,shipping,high,NL,Stolt Tankers B.V.,Stolt Tankers B.V.,50,203268.0,192016.0,
+TORM,shipping,high,DK,TORM A/S,TORM A/S,50,171574.0,187114.0,
+TORM,shipping,high,GR,TORM TANKER CORPORATION,TORM TANKER CORPORATION,50,4903.0,2076.0,
+TORM,shipping,high,FR,TORM SINGAPORE PTE LTD,TORM SINGAPORE PTE LTD,50,2666.0,,
+Wallenius Wilhelmsen,shipping,medium,SE,Wallenius Marine Operator Account,Wallenius Marine AB,50,164451.0,175004.0,
+Wallenius Wilhelmsen,shipping,medium,MT,Wilhelmsen Lines Shipowning Malta Limited,Wilhelmsen Lines Shipowning Malta Limited,50,60314.0,56565.0,
+Wallenius Wilhelmsen,shipping,medium,SE,EUKOR MOHA,EUKOR Car Carriers Inc,50,62403.0,45560.0,
+Wallenius Wilhelmsen,shipping,medium,NO,Wallenius Wilhelmsen Shipowning Norway AS,Wallenius Wilhelmsen Shipowning Norway AS,50,24603.0,15088.0,
+ZIM,shipping,high,ES,"ZIM Integrated Shipping Services, LTD","ZIM Integrated Shipping Services, LTD",50,84185.0,112884.0,
+ZIM,shipping,high,ES,ZIM Antwerp LP,ZIM Antwerp LP,50,10887.0,12613.0,
+ZIM,shipping,high,ES,ZIM SAN DIEGO LP ,ZIM SAN DIEGO LP ,50,11023.0,10495.0,
+ZIM,shipping,high,ES,ZIM IBERIA LP,ZIM IBERIA LP,50,20549.0,7857.0,
+ZIM,shipping,high,ES,ZIM Tianjin LP,ZIM Tianjin LP,50,11982.0,7193.0,
+ZIM,shipping,high,ES,ZIM NINGBO LP ,ZIM NINGBO LP ,50,11795.0,5313.0,
+ZIM,shipping,high,FR,ZIM NEW ZEALAND LP,ZIM NEW ZEALAND LP,50,12618.0,2108.0,
+ZIM,shipping,high,SI,ZIM Australia LP,ZIM Australia LP,50,10176.0,1804.0,
+d'Amico International Shipping,shipping,high,IE,d'Amico Tankers d.a.c.,d'Amico Tankers d.a.c.,50,66341.0,67965.0,

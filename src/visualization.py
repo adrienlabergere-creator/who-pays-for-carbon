@@ -1,0 +1,154 @@
+"""Figures for the paper and the slides (PNG, 200 dpi)."""
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from . import config as C
+from . import carbon_price as cp
+
+SECTOR_STYLE = {  # fixed categorical order, with a marker shape so identity is never colour alone
+    "aviation": ("#257de0", "o"), "cement": ("#f47230", "s"),
+    "shipping": ("#00b894", "^"), "automotive": ("#6a4ce2", "D"),
+}
+SCEN_COLORS = {"Low (50 EUR/t in 2030)": "#00b894", "Central (100 EUR/t in 2030)": "#257de0",
+               "High (150 EUR/t in 2030)": "#f47230", "Market": "#666666"}
+INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+
+plt.rcParams.update({
+    "figure.dpi": 250, "savefig.dpi": 250, "font.size": 7, "axes.titlesize": 7.5, "axes.labelsize": 7,
+    "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.spines.top": False,
+    "axes.spines.right": False, "legend.frameon": False, "font.family": "DejaVu Sans",
+})
+
+
+def _save(fig, name):
+    C.FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(C.FIGURES / f"{name}.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def price_fan(cal, n=5000):
+    fig, ax = plt.subplots(figsize=(3.45, 2.3))
+    hist = cal["annual"].loc[2013:C.BASE_YEAR]
+    ax.plot(hist.index, hist.values, color=INK, lw=2, label="EU ETS price, annual mean (ICAP)")
+    for s in cp.scenario_names():
+        rng = np.random.default_rng(C.SEED)
+        years, p = cp.simulate_paths(s, n, rng, cal)
+        lo, med, hi = np.percentile(p, [5, 50, 95], axis=0)
+        col = SCEN_COLORS[s]
+        ax.plot(years, med, color=col, lw=2, ls="--" if s == "Market" else "-", label=s)
+        if s == "Central (100 EUR/t in 2030)":
+            ax.fill_between(years, np.percentile(p, 25, axis=0), np.percentile(p, 75, axis=0), color=col,
+                            alpha=0.12, lw=0)
+    ax.set_ylabel("EUR per tonne CO2")
+    ax.set_ylim(0, 260)
+    ax.set_title("EU ETS price: history and scenario medians", loc="left")
+    ax.legend(fontsize=5.5, ncol=1, loc="upper left")
+    _save(fig, "fig1_price_scenarios")
+
+
+def cvar_by_company(stage1: pd.DataFrame, scenario="Market"):
+    d = stage1[stage1["scenario"] == scenario].copy()
+    d = d[d["company"] != "Jet2"]
+    order = ["aviation", "cement", "shipping", "automotive"]
+    d["o"] = d["sector"].map({s: i for i, s in enumerate(order)})
+    d = d.sort_values(["o", "cvar_p50"], ascending=[False, True])
+    fig, ax = plt.subplots(figsize=(7.0, 4.6))
+    y = np.arange(len(d))
+    for s in order:
+        m = d["sector"] == s
+        col, mk = SECTOR_STYLE[s]
+        ax.hlines(y[m], 100 * d.loc[m, "cvar_p5"], 100 * d.loc[m, "cvar_p95"], color=col, lw=1.6, alpha=0.6)
+        ax.scatter(100 * d.loc[m, "cvar_p50"], y[m], color=col, marker=mk, s=28, zorder=3, label=s.capitalize(),
+                   edgecolor="white", linewidth=0.8)
+    ax.set_yticks(y, d["company"], fontsize=6.5)
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xlim(0, 300)
+    ax.set_xticks([0, 1, 5, 10, 20, 50, 100, 200], ["0", "1", "5", "10", "20", "50", "100", "200"])
+    ax.set_xlabel("Climate VaR: PV of net carbon costs, % of enterprise value (median and 90% interval)")
+    ax.set_title("Stage 1. Climate VaR by company, Market price scenario", loc="left")
+    ax.legend(loc="lower right", fontsize=8)
+    _save(fig, "fig2_climate_var")
+
+
+def scenario_bars(stage1: pd.DataFrame):
+    d = stage1[stage1["company"] != "Jet2"]
+    scen = list(C.PRICE_SCENARIOS)
+    piv = d[d["scenario"].isin(scen)].groupby(["sector", "scenario"])["cvar_p50"].median().unstack()[scen]
+    piv = piv.loc[["aviation", "cement", "shipping", "automotive"]] * 100
+    fig, ax = plt.subplots(figsize=(3.45, 2.3))
+    w = 0.26
+    x = np.arange(len(piv))
+    for i, s in enumerate(scen):
+        bars = ax.bar(x + (i - 1) * w, piv[s], width=w - 0.02, color=SCEN_COLORS[s], label=s)
+        for b, v in zip(bars, piv[s]):
+            ax.text(b.get_x() + b.get_width() / 2, v + 0.4, f"{v:.1f}", ha="center", fontsize=5.2, color=INK)
+    ax.set_xticks(x, [s.capitalize() for s in piv.index], fontsize=6.5)
+    ax.set_ylabel("Median company Climate VaR, % of EV")
+    ax.set_title("Climate VaR by carbon-price scenario", loc="left")
+    ax.legend(fontsize=5.5)
+    _save(fig, "fig3_scenarios")
+
+
+def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float):
+    t = mis.set_index("company")
+    fig, ax = plt.subplots(figsize=(3.45, 2.9))
+    x = -t["carbon_adjustment"]          # z - sector mean of z (negative = more carbon cost than peers)
+    yv = t["residual_controls"]
+    for s, (col, mk) in SECTOR_STYLE.items():
+        m = t["sector"] == s
+        ax.scatter(100 * x[m], 100 * yv[m], color=col, marker=mk, s=30, label=s.capitalize(),
+                   edgecolor="white", linewidth=0.8, zorder=3)
+    xs = np.linspace(100 * x.min() - 2, 100 * x.max() + 2, 10)
+    ax.plot(xs, xs, color=INK, lw=1.2, ls="--", label="Full pricing (slope 1)")
+    ax.plot(xs, theta * xs, color="#ec4647", lw=1.6, label=f"Estimated slope {theta:.2f}")
+    for c in ["Ryanair", "easyJet", "Norwegian", "Finnair", "Buzzi", "Holcim", "Air France-KLM", "DFDS"]:
+        if c in t.index:
+            ax.annotate(c, (100 * x[c], 100 * yv[c]), fontsize=5.2, color=MUTED, xytext=(3, 3),
+                        textcoords="offset points")
+    ax.axhline(0, color=MUTED, lw=0.6)
+    ax.set_xlabel("log(1 - Climate VaR) minus sector mean (x100)")
+    ax.set_ylabel("Valuation residual (log pts x100)")
+    ax.set_title("Stage 2. Is the carbon bill in the multiple?", loc="left")
+    ax.legend(fontsize=5.2, loc="upper left", ncol=1, framealpha=0.9, frameon=True, edgecolor="white")
+    _save(fig, "fig4_pricing_test")
+
+
+def mispricing_chart(mis: pd.DataFrame):
+    d = mis[mis["sector"].isin(["aviation", "cement"])].sort_values(["sector", "ms_p50"])
+    fig, ax = plt.subplots(figsize=(3.45, 3.3))
+    y = np.arange(len(d))
+    for i, (_, r) in enumerate(d.iterrows()):
+        col, mk = SECTOR_STYLE[r["sector"]]
+        ax.hlines(i, 100 * r["ms_p5"], 100 * r["ms_p95"], color=col, lw=1.6, alpha=0.6)
+        ax.scatter(100 * r["ms_p50"], i, color=col, marker=mk, s=30, zorder=3, edgecolor="white", linewidth=0.8)
+        if r["signal"] != "neutral":
+            ax.text(100 * r["ms_p95"] + 3, i, r["signal"].upper(), va="center", fontsize=5.5, color=INK,
+                    fontweight="bold")
+    ax.axvline(0, color=MUTED, lw=0.8)
+    ax.set_yticks(y, d["company"] + " (" + d["sector"].str[:3] + ")", fontsize=6)
+    ax.set_xlabel("Score, log pts x100 (median, 90% interval); > 0 = rich")
+    ax.set_title("Mispricing score, aviation and cement", loc="left")
+    _save(fig, "fig5_mispricing")
+
+
+def theta_hist(boot: np.ndarray, mc: np.ndarray):
+    fig, ax = plt.subplots(figsize=(3.45, 2.3))
+    bins = np.linspace(-2, 3, 41)
+    ax.hist(boot, bins=bins, color="#257de0", alpha=0.55, label="Bootstrap (sampling uncertainty)")
+    ax.hist(mc, bins=bins, color="#f47230", alpha=0.55, label="Monte Carlo (exposure uncertainty)")
+    ax.axvline(0, color=MUTED, lw=1, ls=":")
+    ax.axvline(1, color=INK, lw=1, ls="--")
+    top = ax.get_ylim()[1]
+    ax.set_ylim(0, top * 1.45)
+    ax.text(-0.07, top * 0.75, "no pricing", fontsize=5.5, color=MUTED, ha="right", rotation=90)
+    ax.text(1.07, top * 0.75, "full pricing", fontsize=5.5, color=INK, ha="left", rotation=90)
+    ax.set_xlabel("theta: share of the carbon bill reflected in EV/EBITDA")
+    ax.set_ylabel("Count")
+    ax.set_title("Uncertainty on the pricing coefficient", loc="left")
+    ax.legend(fontsize=5.5, loc="upper right", ncol=1)
+    _save(fig, "fig6_theta")

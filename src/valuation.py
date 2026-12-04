@@ -1,0 +1,114 @@
+"""Stage 2: does the market price the carbon exposure, and which companies look mispriced?
+
+Test. If the market fully priced the carbon bill, a company's enterprise value would be its "carbon-free" value
+times (1 - Climate VaR). In logs:  log(EV/EBITDA)_i = controls_i + theta * log(1 - CVaR_i) + e_i,
+with theta = 1 under full pricing and theta = 0 if the market ignores the cost. Controls: sector fixed effects,
+net debt / EBITDA, analysts' 3-year revenue growth forecast, European headquarters.
+
+Mispricing score (sector-neutral, in log points of the multiple):
+    MS_i = residual of the controls-only model_i - (z_i - mean of z in the sector),  z_i = log(1 - CVaR_i)
+MS > 0: the company trades richer than its peers and controls justify once its above-average carbon bill is
+deducted (short candidate); MS < 0: cheaper (long candidate). MS is computed for every Monte Carlo draw of the
+Climate VaR, which gives it an interval.
+"""
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+
+from . import config as cfg
+
+CONTROLS = "C(sector, Treatment('aviation')) + lev + growth + europe_hq"
+
+
+def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market") -> pd.DataFrame:
+    s1 = stage1[stage1["scenario"] == scenario].set_index("company")
+    d = companies.set_index("company").join(s1[["cvar_p50", "cost_ebitda_p50"]])
+    d = d.drop(index=[c for c in cfg.EXCLUDE_FROM_REGRESSION if c in d.index])
+    d["y"] = np.log(d["ev_ebitda"])
+    d["lev_imputed"] = d["net_debt_ebitda"].isna()
+    d["lev"] = d["net_debt_ebitda"].fillna(0).clip(-2, 10)        # winsorised: captive-finance debt of carmakers
+    d["growth"] = d["revenue_growth_fcst_3y"]
+    d["z"] = np.log(1 - d["cvar_p50"].clip(upper=0.9))
+    d["cost_ebitda"] = d["cost_ebitda_p50"]
+    return d.reset_index()
+
+
+def fit_models(d: pd.DataFrame) -> dict:
+    m = {
+        "A_controls": smf.ols(f"y ~ {CONTROLS}", d).fit(cov_type="HC3"),
+        "B_climate_var": smf.ols(f"y ~ {CONTROLS} + z", d).fit(cov_type="HC3"),
+        "C_cost_ebitda": smf.ols(f"y ~ {CONTROLS} + cost_ebitda", d).fit(cov_type="HC3"),
+        "D_ets_only": smf.ols(f"y ~ {CONTROLS} + z", d[d["sector"] != "automotive"]).fit(cov_type="HC3"),
+    }
+    return m
+
+
+def regression_table(models: dict) -> pd.DataFrame:
+    rows = []
+    for name, res in models.items():
+        for var in res.params.index:
+            rows.append({"model": name, "variable": var, "coef": res.params[var], "se_hc3": res.bse[var],
+                         "p_value": res.pvalues[var]})
+        rows.append({"model": name, "variable": "N", "coef": res.nobs})
+        rows.append({"model": name, "variable": "adj_R2", "coef": res.rsquared_adj})
+    return pd.DataFrame(rows)
+
+
+def bootstrap_theta(d: pd.DataFrame, n_boot=2000, seed=cfg.SEED) -> np.ndarray:
+    """Pairs bootstrap, resampling within sectors so every sector dummy stays identified."""
+    rng = np.random.default_rng(seed)
+    groups = [g for _, g in d.groupby("sector")]
+    out = []
+    for _ in range(n_boot):
+        b = pd.concat([g.sample(len(g), replace=True, random_state=rng.integers(1e9)) for g in groups])
+        try:
+            out.append(smf.ols(f"y ~ {CONTROLS} + z", b).fit().params["z"])
+        except Exception:
+            continue
+    return np.array(out)
+
+
+def propagate(d: pd.DataFrame, draws: dict, n_use=1000, seed=cfg.SEED):
+    """Re-estimate theta and the mispricing scores for Monte Carlo draws of every company's Climate VaR."""
+    rng = np.random.default_rng(seed)
+    n_avail = len(next(iter(draws.values()))["cvar"])
+    idx = rng.choice(n_avail, size=min(n_use, n_avail), replace=False)
+    sectors = d["sector"].to_numpy()
+    groups = [g for _, g in d.groupby("sector")]
+    thetas, ms = [], []
+    for k in idx:
+        z = np.log(1 - np.clip([draws[c]["cvar"][k] for c in d["company"]], None, 0.9))
+        dk = d.assign(z=z)
+        thetas.append(smf.ols(f"y ~ {CONTROLS} + z", dk).fit().params["z"])
+        # parameter uncertainty of the controls model: refit on a within-sector bootstrap sample,
+        # then take every company's residual against that fit
+        b = pd.concat([g.sample(len(g), replace=True, random_state=rng.integers(1e9)) for g in groups])
+        try:
+            fit_a = smf.ols(f"y ~ {CONTROLS}", b).fit()
+        except Exception:
+            fit_a = smf.ols(f"y ~ {CONTROLS}", d).fit()
+        resid_a = (d["y"] - fit_a.predict(d)).to_numpy()
+        zc = z - pd.Series(z).groupby(sectors).transform("mean").to_numpy()
+        ms.append(resid_a - zc)
+    return np.array(thetas), np.array(ms)
+
+
+def mispricing_table(d: pd.DataFrame, ms_draws: np.ndarray) -> pd.DataFrame:
+    t = d[["company", "sector", "ev_ebitda", "cvar_p50", "cost_ebitda_p50"]].copy()
+    # decomposition of the score: valuation residual (non-carbon) and carbon adjustment (-(z - sector mean))
+    t["residual_controls"] = smf.ols(f"y ~ {CONTROLS}", d).fit().resid.to_numpy()
+    t["carbon_adjustment"] = -(d["z"] - d.groupby("sector")["z"].transform("mean")).to_numpy()
+    t["ms_p50"] = np.median(ms_draws, axis=0)
+    t["ms_p5"] = np.percentile(ms_draws, 5, axis=0)
+    t["ms_p95"] = np.percentile(ms_draws, 95, axis=0)
+    t["prob_overvalued"] = (ms_draws > 0).mean(axis=0)
+    # sector-neutral long/short: in each sector, short the highest score and long the lowest,
+    # only when the 90% interval of the score excludes zero
+    t["signal"] = "neutral"
+    for s, g in t.groupby("sector"):
+        hi, lo = g["ms_p50"].idxmax(), g["ms_p50"].idxmin()
+        if t.loc[hi, "ms_p5"] > 0:
+            t.loc[hi, "signal"] = "short"
+        if t.loc[lo, "ms_p95"] < 0:
+            t.loc[lo, "signal"] = "long"
+    return t.sort_values(["sector", "ms_p50"], ascending=[True, False])

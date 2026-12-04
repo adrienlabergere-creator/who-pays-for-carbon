@@ -1,0 +1,36 @@
+company,sector,activity,pattern,confidence,note
+Ryanair,aviation,10,^Ryanair (DAC|UK Limited|Sun S\.A\.)$,high,Ryanair DAC + Ryanair UK + Buzz (Ryanair Sun)
+easyJet,aviation,10,^(easyJet Europe Airline GMBH|EASYJET UK LIMITED)$,high,easyJet Switzerland added from the CH-administered sheet
+Wizz Air,aviation,10,^(WIZZ AIR HUNGARY LTD|Wizz Air Malta Ltd|WIZZ AIR UK LIMITED|WIZZ AIR ABU DHABI)$,high,
+Lufthansa,aviation,10,^(Deutsche Lufthansa AG|Eurowings GmbH|Austrian Airlines AG|00908\.BRUSSELS AIRLINES|AIR DOLOMITI L\.A\.R\.E\.|EW Discover GmbH|Lufthansa City Airlines GmbH|Lufthansa Cargo AG)$,high,Swiss and Edelweiss added from the CH-administered sheet; ITA Airways excluded (minority stake in 2025)
+Air France-KLM,aviation,10,^(AIR FRANCE|KLM|Transavia Airlines|TRANSAVIA FRANCE|KLM Cityhopper.*)$,high,SAS excluded (stake not consolidated in 2025)
+IAG,aviation,10,"^(British Airways PLC|BA Euroflyer Limited|IBERIA LAE SA OPERADORA SU|Iberia Express, S\.A\.|Vueling Airlines SA|Aer Lingus Limited AOHA|FLY LEVEL.*|Fly Level.*)$",high,
+Finnair,aviation,10,^Finnair$,high,
+Norwegian,aviation,10,^(Norwegian Air Shuttle AOC|Norwegian Air Sweden AOC AB|Widerøe)$,high,Widerøe acquired in 2024
+Jet2,aviation,10,^Jet2\.com Limited$,high,
+Aegean,aviation,10,^AEGEAN AIRLINES S\.A\.$,high,Olympic Air added below
+Aegean,aviation,10,^OLYMPIC AIR.*,high,
+Maersk,shipping,50,"^(MAERSK A/S|MAERSK LINE, LIMITED)$",high,
+Hapag-Lloyd,shipping,50,Hapag-Lloyd Aktiengesellschaft,high,
+ZIM,shipping,50,^ZIM ,high,all ZIM operating entities
+Wallenius Wilhelmsen,shipping,50,^(Wallenius Marine AB|Wallenius Wilhelmsen Shipowning Norway AS|EUKOR Car Carriers Inc|Wilhelmsen Lines Shipowning Malta Limited)$,medium,EUKOR and Wilhelmsen Lines are WW subsidiaries; Wilhelmsen Ship Management (Wilh. Wilhelmsen) excluded
+Hoegh Autoliners,shipping,50,^Höegh Autoliners Management AS$,high,Höegh Evi (LNG) is a different company
+Stolt-Nielsen,shipping,50,^Stolt Tankers B\.V\.$,high,
+DFDS,shipping,50,"^(DFDS A/S|AB DFDS SEAWAYS|DFDS DENIZCILIK.*|DFDS Iberia, S\.L\.U\.)$",high,
+d'Amico International Shipping,shipping,50,^d'Amico Tankers d\.a\.c\.$,high,DIS is the listed tanker arm only
+TORM,shipping,50,^TORM ,high,
+Odfjell,shipping,50,^Odfjell Management AS$,high,
+Heidelberg Materials,cement,29,Heidelberg|HMAG_|GÓRAŻDŻE|Górażdże|Slitefabriken|Skövdefabriken|Degerhamn|CCB Cimenterie|Norcem|HALYPS|Halyps,high,brand / subsidiary names in the operator or installation name
+Heidelberg Materials,cement,29,Fabrica de ciment (Fieni|Tasca|Chiscadaga),medium,Carpatcement (Romania)
+Heidelberg Materials,cement,29,Cementos Alfa,medium,
+Heidelberg Materials,cement,29,Cementeria di (Rezzato|Calusco|Matera|Colleferro|Isola delle Femmine|Samatzai|Sarche),medium,Italcementi plants
+Holcim,cement,29,Holcim|Lafarge|LafargeHolcim|Perlmooser,high,
+Holcim,cement,29,ΕΡΓΟΣΤΑΣΙΟ (ΒΟΛΟΥ|ΜΥΛΑΚΙΟΥ),medium,Heracles General Cement (Volos and Milaki plants)
+Holcim,cement,29,Werk Lägerdorf|Werk Höver|Dotternhausen|Ölschiefer,medium,Holcim Deutschland plants
+Buzzi,cement,29,Dyckerhoff|DY-Werk|Deuna|Lengerich|Göllheim|Cement Hranice|Cimalux,high,Dyckerhoff and Buzzi subsidiaries
+Buzzi,cement,29,Cementeria di (Robilante|Vernasca|Guidonia|Augusta|Siniscola|Barletta|Trino|Travesio),medium,Buzzi Italian plants
+CEMEX,cement,29,CEMEX|Cemex|Rüdersdorf,high,
+Vicat,cement,29,VICAT|Vicat,high,
+Titan,cement,29,TITAN|Zlatna Panega|ΕΡΓΟΣΤΑΣΙΟ (ΚΑΜΑΡΙΟΥ|ΔΡΕΠΑΝΟΥ|ΘΕΣΣΑΛΟΝΙΚΗΣ),high,
+Cementir,cement,29,Aalborg,high,Aalborg Portland
+CRH,cement,29,OŻARÓW|Ożarów|ROMCIM|EQIOM|Irish Cement|Lappeenran|Parainen|Paraisten|Karsdorf|Wössingen|Sötenich|Cementos Lemona,medium,"Grupa Ożarów, Romcim, EQIOM, Irish Cement, Finnsementti, Opterra, Lemona"

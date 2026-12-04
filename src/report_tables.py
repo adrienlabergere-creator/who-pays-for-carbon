@@ -1,0 +1,82 @@
+"""LaTeX tables for the Overleaf paper, written from the result CSVs (so the paper never drifts from the code)."""
+import pandas as pd
+
+from . import config as C
+
+OUT = C.ROOT / "paper" / "tables"
+
+
+def _pct(x, d=1):
+    return f"{100 * x:.{d}f}"
+
+
+def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame):
+    """Company rows (cost/EBITDA 2030 and Climate VaR under Market, 50 and 150 EUR/t), laid out in two halves."""
+    s = stage1[stage1["company"] != "Jet2"]
+    piv = s.pivot_table(index=["sector", "company"], columns="scenario", values="cvar_p50")
+    mk = s[s["scenario"] == "Market"].set_index(["sector", "company"])
+    order = {"aviation": 0, "cement": 1, "shipping": 2, "automotive": 3}
+    short = {"d'Amico International Shipping": "d'Amico Intl Shipping", "Heidelberg Materials": "Heidelberg Mat.",
+             "Wallenius Wilhelmsen": "Wallenius Wilh."}
+    cells, current = [], None
+    for (sec, comp) in sorted(piv.index, key=lambda k: (order[k[0]], -mk.loc[k, "cvar_p50"])):
+        if sec != current:
+            cells.append(f"\\textit{{{sec.capitalize()}}} & & & & ")
+            current = sec
+        r = mk.loc[(sec, comp)]
+        cells.append(f"{short.get(comp, comp)} & {_pct(r['cost_ebitda_p50'])} & {_pct(r['cvar_p50'])} "
+                     f"[{_pct(r['cvar_p5'], 0)}, {_pct(r['cvar_p95'], 0)}] & "
+                     f"{_pct(piv.loc[(sec, comp), 'Low (50 EUR/t in 2030)'])} & "
+                     f"{_pct(piv.loc[(sec, comp), 'High (150 EUR/t in 2030)'])}")
+    cut = next(i for i, c in enumerate(cells) if c.startswith("\\textit{Shipping}"))
+    left, right = cells[:cut], cells[cut:]
+    n = max(len(left), len(right))
+    left, right = left + [" & & & & "] * (n - len(left)), right + [" & & & & "] * (n - len(right))
+    rows = [f"{a} & {b} \\\\" for a, b in zip(left, right)]
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "exposure_rows.tex").write_text("\n".join(rows))
+
+
+def regression_table(reg: pd.DataFrame):
+    names = {"z": r"$\log(1-\mathrm{CVaR})$ ($\theta$)", "cost_ebitda": r"Net cost / EBITDA 2030",
+             "lev": "Net debt / EBITDA", "growth": "Revenue growth fcst (3y)", "europe_hq": "European HQ",
+             "C(sector, Treatment('aviation'))[T.cement]": "Cement", "C(sector, Treatment('aviation'))[T.shipping]":
+             "Shipping", "C(sector, Treatment('aviation'))[T.automotive]": "Automotive", "Intercept": "Constant"}
+    models = ["A_controls", "B_climate_var", "C_cost_ebitda", "D_ets_only"]
+    lines = []
+    for var, label in names.items():
+        cells = []
+        for m in models:
+            x = reg[(reg["model"] == m) & (reg["variable"] == var)]
+            if len(x):
+                c, se, p = x.iloc[0][["coef", "se_hc3", "p_value"]]
+                star = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.1 else ""
+                cells.append((f"{c:.2f}{star}", f"({se:.2f})"))
+            else:
+                cells.append(("", ""))
+        lines.append(f"{label} & " + " & ".join(c[0] for c in cells) + r" \\")
+        lines.append(" & " + " & ".join(c[1] for c in cells) + r" \\[1pt]")
+    for stat, fmt in [("N", "{:.0f}"), ("adj_R2", "{:.2f}")]:
+        vals = [fmt.format(reg[(reg["model"] == m) & (reg["variable"] == stat)]["coef"].iloc[0]) for m in models]
+        lines.append(("Observations" if stat == "N" else r"Adj. $R^2$") + " & " + " & ".join(vals) + r" \\")
+    (OUT / "regression_rows.tex").write_text("\n".join(lines))
+
+
+def sensitivity_table(sens: pd.DataFrame):
+    lab = {"baseline (8%, current car law)": "Baseline (r = 8\\%, current car rules)", "discount 6%": "Discount rate 6\\%",
+           "discount 10%": "Discount rate 10\\%", "cars: Commission proposal": "Cars: 2030--32 averaging (proposal)"}
+    rows = []
+    for _, r in sens.iterrows():
+        rows.append(f"{lab.get(r['run'], r['run'])} & {r['theta']:.2f} & {r['p_value']:.2f} & "
+                    f"{_pct(r['median_cvar_aviation'])} & {_pct(r['median_cvar_cement'])} & "
+                    f"{_pct(r['median_cvar_shipping'])} & {_pct(r['median_cvar_automotive'])} \\\\")
+    (OUT / "sensitivity_rows.tex").write_text("\n".join(rows))
+
+
+def write_all():
+    stage1 = pd.read_csv(C.TABLES / "stage1_exposure.csv")
+    mis = pd.read_csv(C.TABLES / "mispricing.csv")
+    reg = pd.read_csv(C.TABLES / "regressions.csv")
+    exposure_table(stage1, mis)
+    regression_table(reg)
+    sensitivity_table(pd.read_csv(C.TABLES / "sensitivity.csv"))

@@ -1,0 +1,165 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.8cm,top=1.6cm,bottom=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\columnsep}{16pt}
+\graphicspath{{../results/figures/}}
+
+\title{\vspace{-1.0cm}\textbf{Is carbon in the price? A Climate Exposure \& Mispricing Score for European hard-to-abate sectors}}
+\author{Oscar Moulet, Adrien Labergere, Lucas Magret Delord, Louis Bettelli\\[2pt]
+\small Research and Emerging Topics in Data Science: Climate Risks (AIDAMS), Fall 2026 \;--\; Role: Climate Risk Analyst}
+\date{\small December 2026 \;--\; Code: \url{https://github.com/Coachbet/moulet-labergere-magret_delord-bettelli}}
+
+\raggedbottom
+\begin{document}
+\twocolumn[
+\maketitle
+\vspace{-0.7cm}
+\begin{abstract}
+\noindent We measure how much European carbon regulation costs 37 listed companies in aviation, cement, shipping and cars, and test whether their valuation multiples already reflect it. Company emissions come from the EU ETS Union Registry (2025 verified emissions and free allocation, matched account by account to listed groups), car fleets from the ICCT, and valuations from a 4 December 2026 market snapshot. A Monte Carlo model of the carbon price, emissions, free allocation and cost pass-through gives each firm a Climate Value-at-Risk (present value of net carbon costs as a share of enterprise value) with a 90\% interval. The median Climate VaR is 20.5\% for airlines and 8.7\% for cement producers at today's price, rising to 38.1\% and 17.7\% if the EUA reaches 150~EUR/t in 2030; it stays below 2\% for shipping and cars. A cross-sectional regression of $\log$ EV/EBITDA on $\log(1-\text{Climate VaR})$ gives a pricing coefficient of 0.55 (HC3 s.e. 0.77): with 36 firms we can reject neither ``no pricing'' nor ``full pricing''. We therefore present the sector-neutral mispricing scores as research hypotheses, not trading signals.
+\end{abstract}
+\vspace{0.4cm}]
+\section{Question and contribution}
+From 2026 airlines lose their last free EU ETS allowances, ships surrender allowances for all their in-scope emissions, and cement starts losing free allocation as the Carbon Border Adjustment Mechanism (CBAM) phases in. Carmakers face a different rule: a fleet CO$_2$ target that falls from 93.6 to 49.5~g/km in 2030. Our research question is: \emph{does the market correctly price carbon-transition risk across these sectors, and can we build a quantitative mispricing score, with Monte Carlo uncertainty, to measure it?}
+
+As climate risk analysts we turn emissions into money (cost/EBITDA, Climate VaR), test whether equity investors already discount it, and rank firms within each sector. The contribution is mostly in the data: instead of sector averages or self-reported scope~1, we use verified, regulated emissions and the free allocation of each group, so that the cost is the one the firm actually pays.
+
+\section{Data}
+\textbf{EU ETS registry.} The Union Registry files \cite{registry} give, for 18{,}993 accounts, verified emissions and free allocation for 2008--2025 (extract of 1 April 2026, incomplete for late reporters) and cumulative phase-4 emissions (October 2026, complete). We recover complete 2025 emissions as the cumulative total minus 2021--2024. Accounts are mapped to listed groups with a documented regular-expression table (operator names for airlines and ships, plant and subsidiary names for cement; Swiss-administered airlines added from a separate sheet). Each mapping carries a confidence level; cement plants we could not attribute with confidence are left out. The universe covers 74\% of 2025 EU ETS aviation emissions, 63\% of cement clinker and 8\% of maritime emissions (the large container carriers MSC and CMA~CGM are not listed).
+
+\textbf{Cars.} The ICCT European Market Monitor \cite{icct} gives 2025 fleet CO$_2$ (adjusted for eco-innovation credits), reference targets, battery-electric (BEV) shares and market shares by group; EEA provisional data give 10.8 million registrations \cite{eea}.
+
+\textbf{Markets.} Enterprise value, EV/EBITDA, net debt and analysts' 3-year revenue growth forecasts come from stockanalysis.com (S\&P Global Market Intelligence), downloaded on 4 December 2026 and converted at ECB rates of 3 December. EBITDA is taken as EV divided by the provider's EV/EBITDA, so that the multiple and the exposure use the same definition. EUA prices come from ICAP (primary market, daily, to June 2026) \cite{icap}. Jet2 is kept in Stage~1 but dropped from the regression: customer prepayments make its EV almost zero (EV/EBITDA 0.2).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig1_price_scenarios.png}
+\caption{EUA price: annual means 2013--2025 and scenario medians (50\% band for the Central scenario).}\label{fig:price}
+\end{figure}
+
+\section{Method}
+\textbf{Carbon price.} As in our Lab~5, the EUA price follows a driftless log-normal random walk, $P_t = \bar P_t\, e^{\sum_{s\le t}\varepsilon_s}$, $\varepsilon_s\sim\mathcal N(0,\sigma^2)$, with $\sigma=0.35$ estimated on annual log changes 2018--2025 (after the Market Stability Reserve reform). The \emph{Market} scenario keeps the centre $\bar P_t$ at the last price (78~EUR/t); the three policy scenarios move it linearly from the 2025 average (73~EUR/t) to 50, 100 or 150~EUR/t in 2030, then +2\% a year (Fig.~\ref{fig:price}).
+
+\textbf{Net carbon cost, ETS sectors.} For firm $i$ and year $t=2026,\dots,2035$:
+\begin{equation}
+c_{i,t} = E_{i,2025}\,(1-d_i)^{t-2025}\; s_{i,t}\; P_t\;(1-\pi_i),
+\end{equation}
+where $E_{i,2025}$ is verified regulated emissions, $d_i$ the yearly emission decline, $s_{i,t}$ the paid share and $\pi_i$ the pass-through to customers. $s_{i,t}=1$ for aviation and shipping (full auctioning and 100\% surrender from 2026) and $s_{i,t}=1-a_i\,\phi_t$ for cement, with $a_i$ the firm's 2025 free-allocation ratio (0.93 to 1.00) and $\phi_t$ the CBAM factor (97.5\% in 2026, 51.5\% in 2030, 0 in 2034). Uncertain inputs are drawn independently: $d_i\sim$ Triangular by sector (cement 1\%/2.5\%/5\%, aviation $-$1\%/1\%/3\%, shipping 0\%/2\%/5\%) and $\pi_i\sim$ Uniform by segment (aviation 0.3--0.8, cement 0.2--0.7, container lines 0.5--1.0, tankers 0.6--1.0 because time-charterers bear the ETS cost, ro-ro and ferries 0.4--0.9).
+
+\textbf{Cars.} No cost is assumed for 2025--2027, when the ICCT monitor shows the main pools on track. For 2030--2034 the firm's BEV share rises with the EU market, whose 2030 share is Triangular(35\%, 50\%, 70\%); fleet CO$_2$ is the non-BEV intensity times $(1-\text{BEV share})$; any excess over the 2030 target (reference target $\times\,49.5/93.6$) costs 95~EUR per g/km and car, times a compliance-price factor U(0.4,1) for cheaper pooling credits, times $(1-\pi_i)$ with $\pi_i\sim$U(0,0.5).
+
+\textbf{Climate VaR.} With $r=8\%$, and for ETS sectors a terminal value in which the 2035 cost keeps declining at $d_i$:
+\begin{equation}
+\mathrm{CVaR}_i=\frac{1}{EV_i}\Big[\sum_{t=2026}^{2035}\frac{c_{i,t}}{(1+r)^{t-2025}}+\frac{c_{i,2035}(1-d_i)}{(r+d_i)(1+r)^{10}}\Big].
+\end{equation}
+We run 5{,}000 draws per scenario with common random numbers, and report the median and the 5--95\% range. We also report net cost$_{2030}$/EBITDA, holding EBITDA at its trailing level.
+
+\textbf{Pricing test (Stage 2).} If the market fully priced the bill, $EV_i = EV^0_i(1-\mathrm{CVaR}_i)$, so in logs
+\begin{equation}
+\log\tfrac{EV_i}{EBITDA_i} = X_i'\beta + \theta\, z_i + e_i,\qquad z_i=\log(1-\mathrm{CVaR}_i),
+\end{equation}
+with $\theta=1$ under full pricing and $\theta=0$ if the cost is ignored. $X_i$ holds sector fixed effects, net debt/EBITDA (winsorised at 10 because of carmakers' captive-finance debt), the growth forecast and a European-headquarters dummy. Because of the sector effects, $\theta$ is identified from differences between peers. We use HC3 standard errors, a within-sector pairs bootstrap (2{,}000 resamples), and re-estimate $\theta$ on 1{,}000 Monte Carlo draws of all Climate VaRs to see how much exposure uncertainty moves it.
+
+\textbf{Mispricing score.} With $\hat e_i$ the residual of the controls-only model,
+\begin{equation}
+MS_i = \hat e_i - (z_i - \bar z_{s(i)}),
+\end{equation}
+the gap, in log points, between the firm's multiple and what its peers and controls would justify once its above-average carbon bill is deducted. $MS_i>0$ means rich after carbon (short candidate). The score is recomputed for each Monte Carlo draw, together with a bootstrap refit of the controls model, which gives a 90\% interval. Within each sector we flag a long (short) only for the lowest (highest) score whose interval excludes zero.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.92\textwidth]{fig2_climate_var.png}
+\caption{Stage 1. Climate VaR by company in the Market scenario: median and 90\% Monte Carlo interval (log scale).}\label{fig:cvar}
+\end{figure*}
+
+\section{Results}
+\textbf{Exposure.} Fig.~\ref{fig:cvar} and Table~\ref{tab:exp} show a clear ordering. Airlines are the most exposed: at today's price the median net cost reaches 8.8\% of EBITDA in 2030 and the median Climate VaR is 20.5\% of EV, with the highest values for carriers whose network is mostly intra-European and whose EV is small relative to their emissions (Norwegian 45.7\%, Finnair 43.6\%, easyJet 30.6\%). IAG (7.1\%) is low because its long-haul flights and its UK flights are outside the EU ETS. In cement the bill is small today (free allocation covers almost all emissions) but grows with the CBAM phase-out: median 8.7\%, Buzzi 20.7\% and Heidelberg Materials 10.3\% against 2.3\% for CRH, whose value sits mostly in North American materials. Shipping is low (median 0.9\%) because the ETS covers only half of extra-EU voyages and most of the cost is passed on through surcharges; the exception is the intra-European ferry operator DFDS (10.8\%). For carmakers the 2030 fleet penalty is large in euros (4.8~bn a year for the nine groups at the median) but small relative to EV; Stellantis stands out at 41\% of its depressed trailing EBITDA.
+
+The intervals are wide: the 90\% range of an airline's Climate VaR spans a factor of about 18. One-at-a-time checks (Lab~5) showed that the carbon price drives most of it. The choice of price scenario moves the aviation median from 14.9\% (50~EUR/t) to 38.1\% (150~EUR/t), and cement from 6.0\% to 17.7\% (Fig.~\ref{fig:scen}), which is less than the width of the interval inside any single scenario.
+
+\begin{figure}[!tb]\centering
+\includegraphics[width=\linewidth]{fig3_scenarios.png}
+\caption{Median company Climate VaR by sector and price scenario.}\label{fig:scen}
+\end{figure}
+
+\textbf{Is the bill in the price?} Table~\ref{tab:reg} reports the regressions. Sector effects carry most of the explanatory power (cement trades about 0.6 log points above airlines). The pricing coefficient is $\hat\theta=0.55$ (s.e. 0.77, $p=0.47$ against 0, $p=0.56$ against 1); excluding carmakers gives 0.95 ($p=0.29$). The bootstrap 90\% interval is $[-0.72, 1.69]$ and the Monte Carlo interval $[-0.32, 1.93]$, so sampling and exposure uncertainty are of similar size (Fig.~\ref{fig:theta}). Adding the exposure does not raise the adjusted $R^2$ (0.53). In plain terms the point estimate says that markets price about half of the bill, but 36 firms are far too few to tell partial pricing apart from none or all (Fig.~\ref{fig:test}).
+
+\begin{table*}[t]
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Exposure by company, in \%. Market scenario: net cost 2030 / EBITDA and Climate VaR (median and 90\% interval); then median Climate VaR with 50 and 150~EUR/t in 2030.}\label{tab:exp}
+\begin{tabular}{lrlrr@{\hspace{14pt}}lrlrr}
+\toprule
+Company & Cost/EBITDA & CVaR [5, 95] & 50 & 150 & Company & Cost/EBITDA & CVaR [5, 95] & 50 & 150\\
+\midrule
+\csname @@input\endcsname tables/exposure_rows.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[H]
+\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{Cross-section of $\log$ EV/EBITDA (HC3 s.e. in brackets; *, **, *** at 10, 5, 1\%). Base sector: aviation. (A) controls only; (B) Climate VaR; (C) cost/EBITDA; (D) B without carmakers.}\label{tab:reg}
+\begin{tabular}{lcccc}
+\toprule
+ & (A) & (B) & (C) & (D)\\
+\midrule
+\csname @@input\endcsname tables/regression_rows.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig4_pricing_test.png}
+\caption{Valuation residual of the controls model against relative carbon cost. Under full pricing firms would lie on the dashed line.}\label{fig:test}
+\end{figure}
+
+\begin{figure}[!tb]\centering
+\includegraphics[width=\linewidth]{fig6_theta.png}
+\caption{Distribution of the pricing coefficient $\theta$: bootstrap (sampling) and Monte Carlo (exposure) uncertainty.}\label{fig:theta}
+\end{figure}
+
+\textbf{Mispricing scores.} Seven names get a flag (highest or lowest score of their sector, with a 90\% interval excluding zero). Fig.~\ref{fig:ms} shows the two carbon-intensive sectors: Ryanair (short, $MS=+0.63$), Air France-KLM (long, $-0.62$) and CEMEX (long, $-0.52$). In shipping (short Hapag-Lloyd, long Odfjell) and cars (short Ford, long Volvo Cars) the carbon adjustment is below 0.03, so those flags are plain valuation residuals and we do not read them as carbon signals. The decomposition also matters in aviation: Ryanair's high score comes from its valuation premium (+0.75), and its carbon adjustment actually lowers the score ($-0.07$), so the signal reflects business quality that our controls do not capture more than carbon risk. In contrast, the carbon adjustment is what lifts Norwegian ($+0.31$) and Finnair ($+0.28$) and what lowers IAG ($-0.22$).
+
+\begin{figure}[!tb]\centering
+\includegraphics[width=\linewidth]{fig5_mispricing.png}
+\caption{Mispricing scores in aviation and cement (median, 90\% interval). Labels mark the sector-neutral signals.}\label{fig:ms}
+\end{figure}
+
+\section{Limitations}
+(i) \emph{Sample size}: with 36 firms and 8 regressors the test has low power; a European universe of 100+ names, or a panel with price changes over time, would help. (ii) \emph{Coverage}: the UK ETS (British Airways, easyJet UK, Jet2) is not included, and some cement plants are unattributed, so exposures are lower bounds for UK-heavy and cement firms. (iii) \emph{Static fundamentals}: EBITDA and EV are held constant and abatement is a single decline rate; a full DCF would model capex for sustainable aviation fuel or carbon capture. (iv) \emph{Price model}: a random walk with 0.35 volatility over ten years gives heavy upper tails; an EUA futures curve and option-implied volatility would be better inputs. (v) \emph{Regulation}: FuelEU Maritime penalties, the 20~M SAF allowances and the pending reform of the car standards (2030--2032 averaging, tested as a sensitivity with no material change) are simplified. Table~\ref{tab:sens} shows that the conclusions do not depend on the discount rate or on the car-policy variant: exposures move by a few points and $\hat\theta$ stays between 0.41 and 0.77, never significant.
+
+\begin{table}[H]
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Robustness (Market scenario): pricing coefficient and median Climate VaR by sector, \%.}\label{tab:sens}
+\begin{tabular}{lrrrrrr}
+\toprule
+Run & $\hat\theta$ & $p$ & Avi. & Cem. & Ship. & Cars\\
+\midrule
+\csname @@input\endcsname tables/sensitivity_rows.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion and value proposition}
+For an investor, the tool answers two questions per company: how much value is at risk from EU carbon rules under 50--150~EUR/t (Climate VaR with an interval), and whether the multiple already reflects it. Carbon costs are material for airlines and cement, small for shipping and, at the 2030 horizon, contained for carmakers. Whether markets price them remains statistically open; our estimate points to partial pricing. The pipeline is reproducible (\texttt{python main.py}) and can be rerun each April when the registry publishes new verified emissions.
+
+\small
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{registry} European Commission, \emph{Union Registry: verified emissions 2025 and compliance data 2025}, April and October 2026.
+\bibitem{icct} ICCT, \emph{European Market Monitor: cars and vans, January--December 2025}; press release, January 2026.
+\bibitem{eea} EEA, \emph{Average CO$_2$ emissions from new cars and vans decreased in 2025} (provisional data), 2026.
+\bibitem{icap} ICAP, \emph{Allowance Price Explorer}, EU ETS primary market prices, accessed October 2026.
+\bibitem{cbam} Regulation (EU) 2023/956 (CBAM) and Directive 2003/87/EC as amended by Directive (EU) 2023/959.
+\bibitem{cars} Regulation (EU) 2019/631 as amended by (EU) 2023/851 (2025--2027 averaging amendment of 2025); Commission proposal COM(2025) 995.
+\end{thebibliography}
+
+\end{document}

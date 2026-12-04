@@ -1,0 +1,61 @@
+{
+  "n_regression": 36,
+  "theta": 0.5499621357318858,
+  "theta_se_hc3": 0.7655582985229163,
+  "theta_p_value_vs_0": 0.47252272105096194,
+  "theta_p_value_vs_1": 0.5566291054425005,
+  "theta_boot_p5_p50_p95": [
+    -0.7212058657791768,
+    0.5428165020479709,
+    1.6900573432014774
+  ],
+  "theta_mc_p5_p50_p95": [
+    -0.3212745614052438,
+    0.21451085517993135,
+    1.9263041558995762
+  ],
+  "theta_ets_only": 0.9457118445473609,
+  "adj_r2_controls": 0.5322002172256519,
+  "adj_r2_with_z": 0.5283311970096461,
+  "price_sigma": 0.3527126568546398,
+  "price_2025": 73.45248826291079,
+  "price_last": 78.13,
+  "sensitivity": [
+    {
+      "run": "baseline (8%, current car law)",
+      "theta": 0.55,
+      "p_value": 0.4725,
+      "median_cvar_automotive": 0.0015,
+      "median_cvar_aviation": 0.2051,
+      "median_cvar_cement": 0.0868,
+      "median_cvar_shipping": 0.0092
+    },
+    {
+      "run": "discount 6%",
+      "theta": 0.4114,
+      "p_value": 0.4373,
+      "median_cvar_automotive": 0.0017,
+      "median_cvar_aviation": 0.2643,
+      "median_cvar_cement": 0.1158,
+      "median_cvar_shipping": 0.011
+    },
+    {
+      "run": "discount 10%",
+      "theta": 0.7695,
+      "p_value": 0.4354,
+      "median_cvar_automotive": 0.0014,
+      "median_cvar_aviation": 0.1701,
+      "median_cvar_cement": 0.0685,
+      "median_cvar_shipping": 0.0076
+    },
+    {
+      "run": "cars: Commission proposal",
+      "theta": 0.5804,
+      "p_value": 0.4409,
+      "median_cvar_automotive": 0.0014,
+      "median_cvar_aviation": 0.2065,
+      "median_cvar_cement": 0.0872,
+      "median_cvar_shipping": 0.009
+    }
+  ]
+}

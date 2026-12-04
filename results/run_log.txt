@@ -1,0 +1,31 @@
+1/5 Building the company table ...
+    37 companies, {'aviation': 10, 'shipping': 10, 'automotive': 9, 'cement': 8}
+2/5 Stage 1: Monte Carlo of carbon costs ...
+    price sigma 0.353, 2025 mean 73.5 EUR/t, last 78.1 EUR/t (2026-06-30)
+3/5 Stage 2: pricing test and mispricing scores ...
+4/5 Sensitivity runs ...
+5/5 Figures ...
+{
+  "n_regression": 36,
+  "theta": 0.5499621357318858,
+  "theta_se_hc3": 0.7655582985229163,
+  "theta_p_value_vs_0": 0.47252272105096194,
+  "theta_p_value_vs_1": 0.5566291054425005,
+  "theta_boot_p5_p50_p95": [
+    -0.7212058657791768,
+    0.5428165020479709,
+    1.6900573432014774
+  ],
+  "theta_mc_p5_p50_p95": [
+    -0.3212745614052438,
+    0.21451085517993135,
+    1.9263041558995762
+  ],
+  "theta_ets_only": 0.9457118445473609,
+  "adj_r2_controls": 0.5322002172256519,
+  "adj_r2_with_z": 0.5283311970096461,
+  "price_sigma": 0.3527126568546398,
+  "price_2025": 73.45248826291079,
+  "price_last": 78.13
+}
+Done: results/tables and results/figures
