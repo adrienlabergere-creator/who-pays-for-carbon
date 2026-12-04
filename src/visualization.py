@@ -40,7 +40,7 @@ def price_fan(cal, n=5000):
         years, p = cp.simulate_paths(s, n, rng, cal)
         lo, med, hi = np.percentile(p, [5, 50, 95], axis=0)
         col = SCEN_COLORS[s]
-        ax.plot(years, med, color=col, lw=2, ls="--" if s == "Market" else "-", label=s)
+        ax.plot(years, med, color=col, lw=2, ls="--" if s == "Market" else "-", label="Market (EUA futures curve)" if s == "Market" else s)
         if s == "Central (100 EUR/t in 2030)":
             ax.fill_between(years, np.percentile(p, 25, axis=0), np.percentile(p, 75, axis=0), color=col,
                             alpha=0.12, lw=0)
@@ -101,6 +101,8 @@ def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float):
     yv = t["residual_controls"]
     for s, (col, mk) in SECTOR_STYLE.items():
         m = t["sector"] == s
+        if not m.any():
+            continue
         ax.scatter(100 * x[m], 100 * yv[m], color=col, marker=mk, s=30, label=s.capitalize(),
                    edgecolor="white", linewidth=0.8, zorder=3)
     xs = np.linspace(100 * x.min() - 2, 100 * x.max() + 2, 10)
@@ -152,3 +154,26 @@ def theta_hist(boot: np.ndarray, mc: np.ndarray):
     ax.set_title("Uncertainty on the pricing coefficient", loc="left")
     ax.legend(fontsize=5.5, loc="upper right", ncol=1)
     _save(fig, "fig6_theta")
+
+
+def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float):
+    d = betas.dropna(subset=["predicted_carbon_beta"])
+    fig, ax = plt.subplots(figsize=(3.45, 2.9))
+    for s, (col, mk) in SECTOR_STYLE.items():
+        m = d["sector"] == s
+        ax.errorbar(d.loc[m, "predicted_carbon_beta"], d.loc[m, "carbon_beta"], yerr=1.645 * d.loc[m, "carbon_beta_se"],
+                    fmt=mk, color=col, ms=4, mec="white", mew=0.6, elinewidth=0.6, alpha=0.9, label=s.capitalize())
+    xs = np.linspace(d["predicted_carbon_beta"].min() - 0.05, 0.05, 10)
+    ax.plot(xs, xs, color=INK, lw=1.1, ls="--", label="Full pricing (slope 1)")
+    ax.plot(xs, kappa * xs, color="#ec4647", lw=1.5, label=f"Pooled estimate {kappa:.2f} ({kappa_se:.2f})")
+    ax.axhline(0, color=MUTED, lw=0.6)
+    for c in ["Wizz Air", "Norwegian", "Air France-KLM", "DFDS", "Buzzi"]:
+        r = d[d["company"] == c]
+        if len(r):
+            ax.annotate(c, (r["predicted_carbon_beta"].iat[0], r["carbon_beta"].iat[0]), fontsize=5.2, color=MUTED,
+                        xytext=(3, 4), textcoords="offset points")
+    ax.set_xlabel("Predicted carbon beta: -PV of net carbon costs / market cap")
+    ax.set_ylabel("Estimated carbon beta (90% CI)")
+    ax.set_title("Stage 2b. Do shares move with the EUA price?", loc="left")
+    ax.legend(fontsize=5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
+    _save(fig, "fig7_carbon_beta")

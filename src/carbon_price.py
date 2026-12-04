@@ -15,23 +15,40 @@ def load_prices() -> pd.DataFrame:
     return daily
 
 
+def weekly_eua() -> pd.Series:
+    """Front-December EUA future, weekly (Bloomberg MO1 Comdty), 2018-2026."""
+    from .data_processing import load_weekly
+    return load_weekly()["EUA futures continuous"].dropna()
+
+
+def futures_curve(years) -> np.ndarray:
+    """Dec futures settlement per year; after the last listed year, the 2030-2032 growth rate continues."""
+    curve = C.EUA_FUTURES_CURVE
+    last = max(curve)
+    g = (curve[last] / curve[C.KEY_YEAR]) ** (1 / (last - C.KEY_YEAR)) - 1
+    return np.array([curve[y] if y in curve else curve[last] * (1 + g) ** (y - last) for y in years])
+
+
 def calibrate():
     daily = load_prices()
     annual = daily.groupby("year")["price"].mean()
     lo, hi = C.PRICE_VOL_WINDOW
-    sigma = np.diff(np.log(annual.loc[lo:hi].to_numpy())).std(ddof=1)
-    p_base = annual.loc[C.BASE_YEAR]                         # 2025 average
-    p_last = daily["price"].iloc[-1]                         # latest observation (Oct 2026)
-    return {"annual": annual, "sigma": sigma, "p_base": p_base, "p_last": p_last,
-            "last_date": daily["date"].iloc[-1]}
+    sigma_annual_changes = np.diff(np.log(annual.loc[lo:hi].to_numpy())).std(ddof=1)
+    eua = weekly_eua()
+    sigma = np.log(eua).diff(52).dropna().std(ddof=1)        # overlapping 52-week log changes
+    sigma_weekly_scaled = np.log(eua).diff().dropna().std(ddof=1) * np.sqrt(52)
+    return {"annual": annual, "sigma": sigma, "sigma_annual_changes": sigma_annual_changes,
+            "sigma_weekly_scaled": sigma_weekly_scaled, "n_52w": int(np.log(eua).diff(52).notna().sum()),
+            "p_base": annual.loc[C.BASE_YEAR], "p_last": float(eua.iloc[-1]), "last_date": eua.index[-1],
+            "eua_weekly": eua}
 
 
 def scenario_centre(level_2030: float, p_start: float, years: np.ndarray) -> np.ndarray:
-    """Linear path from the base-year price to the 2030 level, then +2%/year."""
+    """Linear path from the 2026 futures price to the 2030 level, then +2%/year."""
     out = []
     for y in years:
         if y <= C.KEY_YEAR:
-            w = (y - C.BASE_YEAR) / (C.KEY_YEAR - C.BASE_YEAR)
+            w = (y - C.FIRST_YEAR) / (C.KEY_YEAR - C.FIRST_YEAR)
             out.append(p_start + w * (level_2030 - p_start))
         else:
             out.append(level_2030 * (1 + C.POST_2030_PRICE_GROWTH) ** (y - C.KEY_YEAR))
@@ -43,10 +60,13 @@ def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict) -
     (a random walk in logs around the scenario centre, so the spread widens with the horizon)."""
     years = np.arange(C.FIRST_YEAR, C.LAST_YEAR + 1)
     if scenario == "Market":
-        centre = np.full(len(years), cal["p_last"])            # no drift: today's price is the best guess
+        centre = futures_curve(years)                          # the market's own forward price for each year
     else:
-        centre = scenario_centre(C.PRICE_SCENARIOS[scenario], cal["p_base"], years)
-    shocks = rng.normal(0.0, cal["sigma"], size=(n, len(years))).cumsum(axis=1)
+        centre = scenario_centre(C.PRICE_SCENARIOS[scenario], C.EUA_FUTURES_CURVE[C.FIRST_YEAR], years)
+    # random walk in logs: the variance grows with the time to each December (1 month for Dec 2026)
+    horizon = (years - C.FIRST_YEAR) + 1 / 12
+    step_var = np.diff(np.concatenate([[0.0], horizon]))
+    shocks = (rng.normal(0.0, 1.0, size=(n, len(years))) * np.sqrt(step_var)[None, :] * cal["sigma"]).cumsum(axis=1)
     # mean-zero in logs means the median path follows the centre
     return years, centre[None, :] * np.exp(shocks)
 

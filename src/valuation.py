@@ -18,16 +18,20 @@ import statsmodels.formula.api as smf
 from . import config as cfg
 
 CONTROLS = "C(sector, Treatment('aviation')) + lev + growth + europe_hq"
+# note: with carmakers out, the three sectors are aviation, cement and shipping
 
 
-def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market") -> pd.DataFrame:
+def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market", multiple="ev_ebitda",
+            lev_col="net_debt_ebitda", growth_col="revenue_growth_fcst") -> pd.DataFrame:
+    """multiple='ev_ebitda' is the Bloomberg forward multiple; 'ev_ebitda_ttm' the trailing one (robustness)."""
     s1 = stage1[stage1["scenario"] == scenario].set_index("company")
     d = companies.set_index("company").join(s1[["cvar_p50", "cost_ebitda_p50"]])
     d = d.drop(index=[c for c in cfg.EXCLUDE_FROM_REGRESSION if c in d.index])
-    d["y"] = np.log(d["ev_ebitda"])
-    d["lev_imputed"] = d["net_debt_ebitda"].isna()
-    d["lev"] = d["net_debt_ebitda"].fillna(0).clip(-2, 10)        # winsorised: captive-finance debt of carmakers
-    d["growth"] = d["revenue_growth_fcst_3y"]
+    d = d[~d["sector"].isin(cfg.EXCLUDE_SECTORS_FROM_REGRESSION)]
+    d["y"] = np.log(d[multiple])
+    d["lev_imputed"] = d[lev_col].isna()
+    d["lev"] = d[lev_col].fillna(0).clip(-2, 10)
+    d["growth"] = d[growth_col]
     d["z"] = np.log(1 - d["cvar_p50"].clip(upper=0.9))
     d["cost_ebitda"] = d["cost_ebitda_p50"]
     return d.reset_index()
@@ -38,7 +42,7 @@ def fit_models(d: pd.DataFrame) -> dict:
         "A_controls": smf.ols(f"y ~ {CONTROLS}", d).fit(cov_type="HC3"),
         "B_climate_var": smf.ols(f"y ~ {CONTROLS} + z", d).fit(cov_type="HC3"),
         "C_cost_ebitda": smf.ols(f"y ~ {CONTROLS} + cost_ebitda", d).fit(cov_type="HC3"),
-        "D_ets_only": smf.ols(f"y ~ {CONTROLS} + z", d[d["sector"] != "automotive"]).fit(cov_type="HC3"),
+        "D_by_sector": smf.ols(f"y ~ {CONTROLS} + z:C(sector)", d).fit(cov_type="HC3"),
     }
     return m
 

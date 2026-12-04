@@ -1,31 +1,58 @@
 1/5 Building the company table ...
     37 companies, {'aviation': 10, 'shipping': 10, 'automotive': 9, 'cement': 8}
 2/5 Stage 1: Monte Carlo of carbon costs ...
-    price sigma 0.353, 2025 mean 73.5 EUR/t, last 78.1 EUR/t (2026-06-30)
+    price sigma 0.353, 2025 mean 73.5 EUR/t, last 83.9 EUR/t (2026-12-04)
 3/5 Stage 2: pricing test and mispricing scores ...
+    carbon-beta panel (weekly returns) ...
 4/5 Sensitivity runs ...
 5/5 Figures ...
 {
-  "n_regression": 36,
-  "theta": 0.5499621357318858,
-  "theta_se_hc3": 0.7655582985229163,
-  "theta_p_value_vs_0": 0.47252272105096194,
-  "theta_p_value_vs_1": 0.5566291054425005,
+  "n_regression": 27,
+  "theta": 0.46128855813865544,
+  "theta_se_hc3": 0.29111873288247425,
+  "theta_p_value_vs_0": 0.1130714479917343,
+  "theta_p_value_vs_1": 0.06424338447337782,
   "theta_boot_p5_p50_p95": [
-    -0.7212058657791768,
-    0.5428165020479709,
-    1.6900573432014774
+    -0.03620078035212484,
+    0.42890881271356307,
+    1.0140045152904167
   ],
   "theta_mc_p5_p50_p95": [
-    -0.3212745614052438,
-    0.21451085517993135,
-    1.9263041558995762
+    0.022339406835286624,
+    0.2287959072031004,
+    1.2773424201873322
   ],
-  "theta_ets_only": 0.9457118445473609,
-  "adj_r2_controls": 0.5322002172256519,
-  "adj_r2_with_z": 0.5283311970096461,
-  "price_sigma": 0.3527126568546398,
+  "price_sigma_annual_changes": 0.3527126568546398,
+  "price_sigma_weekly_scaled": 0.41762958822664026,
+  "adj_r2_controls": 0.4359588320666443,
+  "adj_r2_with_z": 0.45555437988170666,
+  "price_sigma": 0.3532541518911295,
   "price_2025": 73.45248826291079,
-  "price_last": 78.13
+  "price_last": 83.93,
+  "price_curve_2030": 99.19,
+  "kappa": -0.046351201240223974,
+  "kappa_se": 0.05865433763401164,
+  "kappa_p_vs_1": 3.501736923018864e-71,
+  "kappa_2018": -0.07446122579497214,
+  "kappa_2018_se": 0.04547913399518307,
+  "theta_by_sector": {
+    "aviation": [
+      0.21376516628779646,
+      0.6064134759218638
+    ],
+    "cement": [
+      2.4821066667946514,
+      2.5460278941858805
+    ],
+    "shipping": [
+      0.5714120629898463,
+      0.9660449154570855
+    ]
+  },
+  "theta_trailing_multiple": [
+    0.38234518166346976,
+    0.4946700604292931,
+    27
+  ]
 }
 Done: results/tables and results/figures

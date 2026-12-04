@@ -5,7 +5,9 @@ Inputs (data/raw):
                                      (extracted 1 April 2026, so 2025 is incomplete for late reporters)
   * compliance_2025_code_en.xlsx     EU ETS Union Registry, cumulative verified emissions of phase 4 (2021-2025)
                                      per operator (extracted October 2026, complete)
-  * market_data_2026-12-04.csv       valuation and balance-sheet data (stockanalysis.com / S&P Global MI)
+  * bloomberg_export_2026-12-04.xlsx Bloomberg: forward EV/EBITDA, EV, net debt, consensus EBITDA and sales (snapshot),
+                                     weekly total-return indices in EUR 2018-2026 for the 37 stocks, indices and EUAs
+  * market_data_2026-12-04.csv       stockanalysis.com / S&P Global MI snapshot (trailing multiples, robustness check)
   * auto_fleet_2025.csv              ICCT European Market Monitor 2025: fleet CO2, targets, market shares
   * icap-graph-price-data-*.csv      EU ETS allowance prices (ICAP Allowance Price Explorer)
 Mapping (data/mappings/operator_to_company.csv): registry operator -> listed group, with a confidence level.
@@ -133,6 +135,50 @@ def load_market() -> pd.DataFrame:
     return m
 
 
+def load_bloomberg() -> pd.DataFrame:
+    """Bloomberg snapshot: forward (blended 12-month) consensus multiples and balance-sheet items, in EUR."""
+    b = pd.read_excel(C.RAW / C.BLOOMBERG_FILE, sheet_name="snapshot")
+    b = b.rename(columns={"bbg_ticker": "bbg_ticker", "BEST_EV_TO_BEST_EBITDA (1BF)": "ev_ebitda_fwd",
+                          "BEST_EBITDA (1BF)": "ebitda_fwd_m", "BEST_SALES (2BF)": "sales_2bf_m",
+                          "BEST_SALES (1BF)": "sales_1bf_m", "CURR_ENTP_VAL": "ev_bbg_m", "CUR_MKT_CAP": "mcap_bbg",
+                          "NET_DEBT": "net_debt_bbg_m", "TRAIL_12M_EBITDA": "ebitda_ttm_bbg_m",
+                          "EQY_FUND_CRNCY": "fund_ccy", "CRNCY": "price_ccy", "EQY_BETA": "beta_bbg"})
+    for c in ["ev_ebitda_fwd", "ebitda_fwd_m", "sales_2bf_m", "sales_1bf_m", "ev_bbg_m", "mcap_bbg",
+              "net_debt_bbg_m", "ebitda_ttm_bbg_m", "beta_bbg"]:
+        b[c] = pd.to_numeric(b[c], errors="coerce")
+    fx_fund = b["fund_ccy"].map(C.FX_PER_EUR)
+    fx_price = b["price_ccy"].replace({"GBp": "GBP"}).map(C.FX_PER_EUR)
+    b["ebitda_fwd_eur"] = b["ebitda_fwd_m"] * 1e6 / fx_fund
+    b["ev_bbg_eur"] = b["ev_bbg_m"] * 1e6 / fx_fund
+    b["mcap_eur"] = b["mcap_bbg"] / fx_price
+    b["net_debt_fwd_ebitda"] = b["net_debt_bbg_m"] / b["ebitda_fwd_m"]
+    b["growth_fwd"] = b["sales_2bf_m"] / b["sales_1bf_m"] - 1
+    return b[["company", "bbg_ticker", "ev_ebitda_fwd", "ebitda_fwd_eur", "ev_bbg_eur", "mcap_eur",
+              "net_debt_fwd_ebitda", "growth_fwd", "beta_bbg", "fund_ccy"]]
+
+
+def load_weekly() -> pd.DataFrame:
+    """Weekly total-return indices in EUR (Bloomberg BDH, Fridays), one column per company or index."""
+    w = pd.read_excel(C.RAW / C.BLOOMBERG_FILE, sheet_name="weekly", header=None)
+    series = {}
+    for col in range(0, w.shape[1], 2):
+        name = w.iat[0, col]
+        if pd.isna(name):
+            continue
+        part = w.iloc[2:, [col, col + 1]].copy()
+        part.columns = ["date", "value"]
+        part["value"] = pd.to_numeric(part["value"], errors="coerce")
+        part = part.dropna()
+        part["date"] = pd.to_datetime(part["date"].astype(float), unit="D", origin="1899-12-30")
+        series[str(name)] = part.set_index("date")["value"]
+    w = pd.DataFrame(series).sort_index()
+    # some series are stamped on Saturday instead of Friday: align everything on the same weekly grid
+    w = w.groupby(w.index.to_period("W-SAT")).last()
+    w.index = w.index.end_time.normalize() - pd.Timedelta(days=1)          # the Friday of each week
+    w.index.name = "date"
+    return w
+
+
 def load_auto() -> pd.DataFrame:
     a = pd.read_csv(C.RAW / "auto_fleet_2025.csv")
     # BEV-equivalent share: published where available, otherwise backed out from fleet CO2 with an ICE reference
@@ -154,7 +200,19 @@ def build() -> pd.DataFrame:
         .to_csv(C.PROCESSED / "operators_matched.csv", index=False)
     em = company_emissions(matched)
     mk = load_market()
-    df = mk.merge(em.drop(columns="sector"), on="company", how="left")
+    # stockanalysis (trailing) values are kept with a _ttm suffix for the robustness check
+    mk = mk.rename(columns={"ev_ebitda": "ev_ebitda_ttm", "ebitda_eur": "ebitda_ttm_implied_eur",
+                            "net_debt_ebitda": "net_debt_ebitda_ttm"})
+    df = mk.merge(load_bloomberg(), on="company", how="left")
+    # Main definitions (Bloomberg, forward-looking):
+    df["ev_ebitda"] = df["ev_ebitda_fwd"]
+    df["ebitda_eur"] = df["ebitda_fwd_eur"]
+    df["net_debt_ebitda"] = df["net_debt_fwd_ebitda"]
+    df["revenue_growth_fcst"] = df["growth_fwd"].fillna(df["revenue_growth_fcst_3y"])
+    # Value base for the Climate VaR: Bloomberg enterprise value; for carmakers Bloomberg's EV is the industrial EV
+    # (net of the cash of the car business, near zero or negative), so the equity value is used instead.
+    df["value_base_eur"] = np.where(df["sector"] == "automotive", df["mcap_eur"], df["ev_bbg_eur"])
+    df = df.merge(em.drop(columns="sector"), on="company", how="left")
     auto = load_auto()
     df = df.merge(auto.drop(columns=["icct_group"]), on="company", how="left")
 

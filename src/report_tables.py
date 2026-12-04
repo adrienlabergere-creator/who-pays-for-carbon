@@ -38,11 +38,13 @@ def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame):
 
 
 def regression_table(reg: pd.DataFrame):
-    names = {"z": r"$\log(1-\mathrm{CVaR})$ ($\theta$)", "cost_ebitda": r"Net cost / EBITDA 2030",
-             "lev": "Net debt / EBITDA", "growth": "Revenue growth fcst (3y)", "europe_hq": "European HQ",
+    names = {"z": r"$\log(1-\mathrm{CVaR})$ ($\theta$)",
+             "z:C(sector)[aviation]": r"\quad $\theta$ aviation", "z:C(sector)[cement]": r"\quad $\theta$ cement",
+             "z:C(sector)[shipping]": r"\quad $\theta$ shipping", "cost_ebitda": r"Net cost / EBITDA 2030",
+             "lev": "Net debt / EBITDA", "growth": "Sales growth fcst", "europe_hq": "European HQ",
              "C(sector, Treatment('aviation'))[T.cement]": "Cement", "C(sector, Treatment('aviation'))[T.shipping]":
-             "Shipping", "C(sector, Treatment('aviation'))[T.automotive]": "Automotive", "Intercept": "Constant"}
-    models = ["A_controls", "B_climate_var", "C_cost_ebitda", "D_ets_only"]
+             "Shipping", "Intercept": "Constant"}
+    models = ["A_controls", "B_climate_var", "C_cost_ebitda", "D_by_sector"]
     lines = []
     for var, label in names.items():
         cells = []
@@ -73,6 +75,17 @@ def sensitivity_table(sens: pd.DataFrame):
     (OUT / "sensitivity_rows.tex").write_text("\n".join(rows))
 
 
+def kappa_table(k: pd.DataFrame):
+    lab = {"all": "All firms", "aviation": "Aviation", "cement": "Cement", "shipping": "Shipping",
+           "automotive": "Cars"}
+    rows = []
+    for _, r in k.iterrows():
+        name = lab.get(r["term"], r["term"]) + (" (2018--2026)" if r["sample"] == "2018-2026" else "")
+        p1 = "$<$0.001" if r["p_vs_1"] < 0.001 else f"{r['p_vs_1']:.3f}"
+        rows.append(f"{name} & {r['kappa']:.2f} & ({r['se']:.2f}) & {r['p_vs_0']:.2f} & {p1} \\\\")
+    (OUT / "kappa_rows.tex").write_text("\n".join(rows))
+
+
 def write_all():
     stage1 = pd.read_csv(C.TABLES / "stage1_exposure.csv")
     mis = pd.read_csv(C.TABLES / "mispricing.csv")
@@ -80,3 +93,4 @@ def write_all():
     exposure_table(stage1, mis)
     regression_table(reg)
     sensitivity_table(pd.read_csv(C.TABLES / "sensitivity.csv"))
+    kappa_table(pd.read_csv(C.TABLES / "carbon_beta_kappa.csv"))

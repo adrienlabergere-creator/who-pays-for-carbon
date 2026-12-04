@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src import data_processing, exposure, report_tables, valuation, visualization
+from src import carbon_beta, data_processing, exposure, report_tables, valuation, visualization
 
 warnings.filterwarnings("ignore")
 
@@ -56,11 +56,44 @@ def main(quick=False):
         "theta_p_value_vs_1": float(models["B_climate_var"].t_test("z = 1").pvalue),
         "theta_boot_p5_p50_p95": np.percentile(boot, [5, 50, 95]).tolist(),
         "theta_mc_p5_p50_p95": np.percentile(thetas, [5, 50, 95]).tolist(),
-        "theta_ets_only": float(models["D_ets_only"].params["z"]),
+        "price_sigma_annual_changes": float(cal["sigma_annual_changes"]),
+        "price_sigma_weekly_scaled": float(cal["sigma_weekly_scaled"]),
         "adj_r2_controls": float(models["A_controls"].rsquared_adj),
         "adj_r2_with_z": float(models["B_climate_var"].rsquared_adj),
         "price_sigma": float(cal["sigma"]), "price_2025": float(cal["p_base"]), "price_last": float(cal["p_last"]),
+        "price_curve_2030": C.EUA_FUTURES_CURVE[2030],
     }
+
+    print("    carbon-beta panel (weekly returns) ...")
+    cbr = carbon_beta.run(companies, stage1)
+    cbr_long = carbon_beta.run(companies, stage1, start="2018-01-01")
+    cbr["betas"].to_csv(C.TABLES / "carbon_betas.csv", index=False)
+    cbr["sector_portfolios"].to_csv(C.TABLES / "carbon_beta_sector_portfolios.csv", index=False)
+    pooled, pooled_s = cbr["pooled"], cbr["pooled_sector"]
+    kappa_rows = [{"sample": "2021-2026", "term": "all", "kappa": pooled.params["x"], "se": pooled.bse["x"],
+                   "p_vs_0": pooled.pvalues["x"], "p_vs_1": float(pooled.t_test("x = 1").pvalue), "n": int(pooled.nobs)},
+                  {"sample": "2018-2026", "term": "all", "kappa": cbr_long["pooled"].params["x"],
+                   "se": cbr_long["pooled"].bse["x"], "p_vs_0": cbr_long["pooled"].pvalues["x"],
+                   "p_vs_1": float(cbr_long["pooled"].t_test("x = 1").pvalue), "n": int(cbr_long["pooled"].nobs)}]
+    for term in [t for t in pooled_s.params.index if t.startswith("x:")]:
+        kappa_rows.append({"sample": "2021-2026", "term": term.split("[")[1].rstrip("]"), "kappa": pooled_s.params[term],
+                           "se": pooled_s.bse[term], "p_vs_0": pooled_s.pvalues[term],
+                           "p_vs_1": float(pooled_s.t_test(f"{term} = 1").pvalue), "n": int(pooled_s.nobs)})
+    kappa_tab = pd.DataFrame(kappa_rows)
+    kappa_tab.to_csv(C.TABLES / "carbon_beta_kappa.csv", index=False)
+    summary["kappa"] = float(pooled.params["x"])
+    summary["kappa_se"] = float(pooled.bse["x"])
+    summary["kappa_p_vs_1"] = float(pooled.t_test("x = 1").pvalue)
+    summary["kappa_2018"] = float(cbr_long["pooled"].params["x"])
+    summary["kappa_2018_se"] = float(cbr_long["pooled"].bse["x"])
+    summary["theta_by_sector"] = {k.split("[")[1].rstrip("]"): [float(models["D_by_sector"].params[k]),
+                                                                 float(models["D_by_sector"].bse[k])]
+                                  for k in models["D_by_sector"].params.index if k.startswith("z:")}
+    # robustness: trailing multiple from the stockanalysis snapshot
+    d_ttm = valuation.prepare(companies, stage1, multiple="ev_ebitda_ttm", lev_col="net_debt_ebitda_ttm",
+                              growth_col="revenue_growth_fcst_3y")
+    r_ttm = valuation.fit_models(d_ttm)["B_climate_var"]
+    summary["theta_trailing_multiple"] = [float(r_ttm.params["z"]), float(r_ttm.bse["z"]), int(r_ttm.nobs)]
 
     print("4/5 Sensitivity runs ...")
     sens = []
@@ -88,6 +121,7 @@ def main(quick=False):
     visualization.pricing_test(d, mis, theta_hat)
     visualization.mispricing_chart(mis)
     visualization.theta_hist(boot, thetas)
+    visualization.carbon_beta_chart(cbr["betas"], summary["kappa"], summary["kappa_se"])
     report_tables.write_all()
 
     print(json.dumps({k: v for k, v in summary.items() if k != "sensitivity"}, indent=2))

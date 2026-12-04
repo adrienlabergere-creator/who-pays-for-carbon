@@ -8,7 +8,9 @@ For cars, 2030-2034 (no cost before: pools are on track for 2025-2027 according 
     net cost_t = max(0, CO2_t - target_2030) * 95 EUR * compliance price share * registrations * (1 - pass_through)
   CO2_t = ICE intensity * (1 - BEV share_t), BEV share follows the EU market from the firm's 2025 position.
 
-Climate VaR = present value of net costs (with a terminal value after 2035 for ETS sectors) / enterprise value.
+Shipping also pays for FuelEU Maritime compliance (biofuel blending to meet the GHG-intensity target).
+Climate VaR = present value of net costs (with a terminal value after 2035 for ETS sectors) / enterprise value
+(equity value for carmakers, whose industrial EV is near zero).
 """
 import numpy as np
 import pandas as pd
@@ -38,6 +40,11 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE):
     else:
         paid = np.ones(len(years))
     gross = emis * paid[None, :] * prices                                # EUR per year
+    if row["sector"] == "shipping":
+        # FuelEU Maritime: cost of blending enough biofuel to meet the GHG-intensity target (same scope as the ETS)
+        target = np.array([max(v for k, v in C.FUELEU_TARGET.items() if k <= y) for y in years])
+        premium = rng.uniform(*C.FUELEU_PREMIUM_EUR_T, n)[:, None]
+        gross = gross + emis * (target / C.FUELEU_BIO_SAVING)[None, :] * premium / C.CO2_PER_T_FUEL
     pt = rng.uniform(*_pass_through_range(row), n)[:, None]
     net = gross * (1 - pt)
     disc = _discount(years, r)
@@ -92,7 +99,8 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
             else:
                 net, gross, pv, pv_gross = simulate_ets_firm(row, years, prices, rng, r=r)
             ratio = net[:, k] / row["ebitda_eur"]
-            cvar = pv / row["enterprise_value_eur"]
+            cvar = pv / row["value_base_eur"]
+            equity_hit = pv / row["mcap_eur"]                 # predicted equity elasticity to the carbon price
             q = lambda x, p: float(np.percentile(x, p))
             rows.append({
                 "scenario": s, "company": row["company"], "sector": row["sector"],
@@ -101,8 +109,10 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
                 "cost_ebitda_p5": q(ratio, 5), "cost_ebitda_p50": q(ratio, 50), "cost_ebitda_p95": q(ratio, 95),
                 "cvar_p5": q(cvar, 5), "cvar_p50": q(cvar, 50), "cvar_p95": q(cvar, 95),
                 "cvar_mean": float(cvar.mean()),
-                "cvar_gross_p50": q(pv_gross / row["enterprise_value_eur"], 50),
+                "cvar_gross_p50": q(pv_gross / row["value_base_eur"], 50),
+                "pv_net_meur_p50": q(pv, 50) / 1e6,
+                "equity_elasticity_p50": q(equity_hit, 50),
             })
             if s == keep_draws_for:
-                draws[row["company"]] = {"cvar": cvar, "cost_ebitda": ratio}
+                draws[row["company"]] = {"cvar": cvar, "cost_ebitda": ratio, "equity_elasticity": equity_hit}
     return pd.DataFrame(rows), draws, cal

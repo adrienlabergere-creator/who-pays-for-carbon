@@ -23,13 +23,17 @@ MARKET_DATE = "2026-12-04"          # snapshot of market data (stockanalysis.com
 
 # ---------------------------------------------------------------- FX (ECB reference rates, 3 Dec 2026, units per EUR)
 FX_PER_EUR = {"EUR": 1.0, "USD": 1.0827, "GBP": 0.8340, "NOK": 10.6770, "DKK": 7.4733,
-              "CHF": 0.9187, "SEK": 11.2225, "KRW": 1430.79}
+              "CHF": 0.9187, "SEK": 11.2225, "KRW": 1430.79, "JPY": 173.61}
+BLOOMBERG_FILE = "bloomberg_export_2026-12-04.xlsx"   # snapshot (forward multiples) + weekly total returns in EUR
 
 # ---------------------------------------------------------------- valuation
 DISCOUNT_RATE = 0.08                # flat cost of capital used to discount carbon costs (sensitivity 6-10%)
 DISCOUNT_RATE_RANGE = (0.06, 0.10)
 
 # ---------------------------------------------------------------- carbon price scenarios (EUR/t)
+# ICE EUA December futures, settlement of 3 Dec 2026 (Bloomberg CT, MO1 Comdty). The "Market" scenario is centred
+# on this curve (the market's own price for each year), extended after 2032 at the 2030-2032 growth rate.
+EUA_FUTURES_CURVE = {2026: 85.34, 2027: 88.54, 2028: 91.90, 2029: 95.49, 2030: 99.19, 2031: 102.99, 2032: 107.99}
 # The course asks for a 50-150 /t sensitivity. Each deterministic scenario moves linearly from the 2025 average
 # price to its 2030 level, then grows 2%/year. The "Market" scenario is a driftless lognormal random walk from the
 # latest observed price, i.e. the Lab 5 price model.
@@ -37,7 +41,9 @@ PRICE_SCENARIOS = {"Low (50 EUR/t in 2030)": 50.0,
                    "Central (100 EUR/t in 2030)": 100.0,
                    "High (150 EUR/t in 2030)": 150.0}
 POST_2030_PRICE_GROWTH = 0.02
-PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes used for volatility (post-MSR reform, as in Lab 5)
+PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (Lab 5 estimate, kept as a cross-check)
+# Main volatility estimate: standard deviation of overlapping 52-week log changes of the EUA front-December future,
+# weekly Bloomberg data 2018-2026 (about 415 observations instead of 7 annual changes).
 
 # ---------------------------------------------------------------- regulation
 # CBAM: share of free allocation kept by CBAM sectors (cement), Regulation (EU) 2023/956, art. 31 / ETS Dir. art. 10a(1a)
@@ -54,6 +60,12 @@ CAR_PENALTY_EUR_PER_G = 95.0        # excess emissions premium per g/km per new 
 EU_CAR_REGISTRATIONS = 10.8e6       # EEA provisional 2025 (EU + NO + IS)
 EU_BEV_SHARE_2025 = 0.189           # EEA provisional 2025
 ICE_REFERENCE_G_KM = 125.0          # to back out a BEV-equivalent share where it is not published (Volvo Cars, Ford)
+
+# FuelEU Maritime, Regulation (EU) 2023/1805: GHG-intensity reduction of the energy used on board vs 2020
+FUELEU_TARGET = {2025: 0.02, 2030: 0.06, 2035: 0.145}     # applies until the next step
+FUELEU_BIO_SAVING = 0.80          # a drop-in biofuel cuts well-to-wake intensity by about 80%
+FUELEU_PREMIUM_EUR_T = (300.0, 800.0)   # extra cost of biofuel per tonne of fuel equivalent, Uniform
+CO2_PER_T_FUEL = 3.15             # tCO2 per tonne of marine fuel (VLSFO/MGO emission factor)
 
 # ---------------------------------------------------------------- uncertain inputs (Monte Carlo distributions)
 # Triangular (low, mode, high) for the annual decline of regulated emissions, by sector. Judgement calls anchored on
@@ -86,5 +98,8 @@ CAR_POLICY = "current_law"
 
 # Companies excluded from the regression, with the reason
 EXCLUDE_FROM_REGRESSION = {
-    "Jet2": "EV/EBITDA of 0.2: customer prepayments are counted as cash, so EV is not comparable",
+    "Jet2": "EV/EBITDA of 1.4 (forward): customer prepayments are counted as cash, so EV is not comparable",
 }
+# Carmakers stay in Stage 1 but not in the valuation regression: their EV/EBITDA mixes industrial EV with
+# captive-finance EBITDA (Bloomberg forward multiple of -0.5 for Volkswagen, 0.2 for Renault).
+EXCLUDE_SECTORS_FROM_REGRESSION = ["automotive"]

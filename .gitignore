@@ -25,3 +25,6 @@ __pycache__/
 *.out
 *.fdb_latexmk
 *.fls
+
+# Bloomberg data: licensed, not redistributed (see README)
+data/raw/bloomberg_export_*.xlsx
