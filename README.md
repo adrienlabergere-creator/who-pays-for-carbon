@@ -1,7 +1,9 @@
 # Who pays for carbon? Climate exposure and market-implied pass-through in European hard-to-abate sectors
 
 Semester project for *Research and Emerging Topics in Data Science: Climate Risks* (AIDAMS, CentraleSupélec / ESSEC, Fall 2026).
-Team: Oscar Moulet, Adrien Labergere, Lucas Magret Delord, Louis Bettelli. Role: **Climate Risk Analyst (finance / quant)**.
+Team: Adrien Labergere, Oscar Moulet, Lucas Magret Delord, Louis Bettelli. Role: **Climate Risk Analyst (finance / quant)**.
+
+**Project page (interactive figures):** https://adrienlabergere-creator.github.io/who-pays-for-carbon/ · **Paper:** [`paper/main.pdf`](paper/main.pdf)
 
 > **Research question.** Does the market price carbon-transition risk across sectors, and where does it not? The key
 > quantity is the pass-through: the share of the carbon cost that firms recover from customers. We measure each firm's
@@ -47,7 +49,6 @@ rate, scenarios) are in `src/config.py`.
 | `bloomberg_export_2026-12-04.xlsx` | Bloomberg, 4 Dec 2026 | Forward EV/EBITDA and EBITDA (BF), sales forecasts, EV, net debt, market cap; weekly total-return indices in EUR 2018-2026 for the 28 stocks, Stoxx 600, MSCI World, Stoxx Autos and the EUA future (MO1 Comdty). The EUA futures curve (settlement 3 Dec 2026) is in `src/config.py`. |
 | `data/mappings/universe.csv` | Our sample definition | The 28 companies, their sector and headquarters country |
 | `icap-graph-price-data-*.csv` | ICAP Allowance Price Explorer | Daily EUA prices (primary market) |
-| `eu-ets-sector-emissions.csv` | EEA, from the EU Transaction Log | Sector totals (used in Lab 5) |
 | `uk_ets_compliance_2026.xlsx`, `uk_ets_oha_allocations_2025.xlsx` | UK ETS Registry public reports | UK verified emissions 2024-2025 and free allocation by account |
 | `climatetrace_cement_europe.tsv` | Climate TRACE API v6, 4 Dec 2026 | European cement plants, owners and estimated emissions (validation) |
 | `tpi/` (not in the repository) | TPI Centre (LSE), downloaded 5 Dec 2026 under its terms of use | Carbon Performance and Management Quality assessments |
