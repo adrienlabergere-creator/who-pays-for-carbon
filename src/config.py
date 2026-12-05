@@ -113,6 +113,11 @@ PASS_THROUGH = {"aviation": (0.70, 1.00),           # point-to-point short-haul 
                 "automotive": (0.00, 0.50)}   # penalty mostly absorbed in margins / discounts on EVs
 
 NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
+# Stranded-asset indicator: a firm is "stranded" in a year when its net carbon cost exceeds this share of EBITDA
+# (EBITDA held at the forward consensus); credit exposure: pro-forma net debt / (EBITDA - net carbon cost 2030)
+# against a typical bank covenant.
+STRANDED_THRESHOLD = 0.25
+LEVERAGE_COVENANT = 3.0
 PRICE_SHOCKS = "student"          # "student" (fat tails, main) or "normal"
 # Firm-specific decline from TPI targets (robustness): intensity CAGR 2025-2030 targeted, minus activity growth
 TPI_DECLINE = False              # set by main.py for the robustness run

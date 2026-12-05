@@ -101,6 +101,25 @@ def pass_through_table(ipt: pd.DataFrame, gap: pd.DataFrame):
     (OUT / "pass_through_rows.tex").write_text("\n".join(rows))
 
 
+def stranded_credit_table(stage1: pd.DataFrame, n=14):
+    """Stranded-asset indicator and credit exposure for the most exposed firms (ranked by P(stranded) at 150 EUR/t)."""
+    sc = {"Low (50 EUR/t in 2030)": "lo", "Market": "mk", "High (150 EUR/t in 2030)": "hi"}
+    s = stage1[stage1["scenario"].isin(sc)].assign(sc=lambda x: x["scenario"].map(sc))
+    p = s.pivot_table(index="company", columns="sc", values="p_stranded_2035")
+    yr = s[s["sc"] == "hi"].set_index("company")["stranded_year_p50"]
+    lev = s[s["sc"] == "hi"].set_index("company")
+    sector = s.drop_duplicates("company").set_index("company")["sector"]
+    top = p.sort_values("hi", ascending=False).head(n).index
+    rows = []
+    for c in top:
+        y = "--" if pd.isna(yr[c]) else f"{int(yr[c])}"
+        ln, l30 = lev.loc[c, "net_debt_ebitda_now"], lev.loc[c, "net_debt_ebitda_2030_p50"]
+        levtxt = "--" if pd.isna(ln) else f"{ln:.1f}x $\\to$ {l30:.1f}x"
+        rows.append(f"{c} & {sector[c].capitalize()} & {_pct(p.loc[c, 'lo'], 0)} & {_pct(p.loc[c, 'mk'], 0)} & "
+                    f"{_pct(p.loc[c, 'hi'], 0)} & {y} & {levtxt} \\\\")
+    (OUT / "stranded_rows.tex").write_text("\n".join(rows))
+
+
 def write_all():
     stage1 = pd.read_csv(C.TABLES / "stage1_exposure.csv")
     mis = pd.read_csv(C.TABLES / "mispricing.csv")
@@ -109,4 +128,5 @@ def write_all():
     regression_table(reg)
     sensitivity_table(pd.read_csv(C.TABLES / "sensitivity.csv"))
     kappa_table(pd.read_csv(C.TABLES / "carbon_beta_kappa.csv"))
+    stranded_credit_table(stage1)
     pass_through_table(pd.read_csv(C.TABLES / "implied_pass_through.csv"), pd.read_csv(C.TABLES / "pricing_gap.csv"))

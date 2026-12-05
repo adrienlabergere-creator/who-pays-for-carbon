@@ -144,6 +144,25 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
                 out = simulate_ets_firm(row, years, prices, rng, r=r)
             net, gross, pv, pv_gross, pv_allow, pv_other, pv_paid, pv_opp = out
             ratio = net[:, k] / row["ebitda_eur"]
+            # stranded-asset indicator: first year the median path of net cost / EBITDA crosses the threshold,
+            # and probability that it crosses in any year 2026-2035
+            path = net / row["ebitda_eur"]
+            med_path = np.median(path, axis=0)
+            cross = np.where(med_path > C.STRANDED_THRESHOLD)[0]
+            stranded_year = int(years[cross[0]]) if len(cross) else np.nan
+            p_stranded = float((path > C.STRANDED_THRESHOLD).any(axis=1).mean())
+            # credit exposure: pro-forma leverage in 2030 after the net carbon cost (not for carmakers, whose
+            # consolidated net debt includes captive finance)
+            nd = row.get("net_debt_ebitda", np.nan) * row["ebitda_eur"]
+            if row["sector"] != "automotive" and pd.notna(nd):
+                denom = row["ebitda_eur"] - net[:, k]
+                lev = np.where(denom > 0, nd / np.where(denom > 0, denom, 1.0), np.inf)
+                lev_now = float(row["net_debt_ebitda"])
+                lev_p50 = float(np.median(lev))
+                # probability that carbon costs push a firm now below the covenant above it (n/a if already above)
+                p_breach = float((lev > C.LEVERAGE_COVENANT).mean()) if lev_now <= C.LEVERAGE_COVENANT else np.nan
+            else:
+                lev_p50 = p_breach = lev_now = np.nan
             cvar = pv / row["value_base_eur"]
             # predicted equity elasticity to the carbon price: only the allowance part moves with the EUA price
             # (SAF and FuelEU premia do not); for carmakers the whole penalty is counted, as before
@@ -164,6 +183,8 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
                 # for the market-implied pass-through: price-linked cost = paid - pass-through x opportunity
                 "pv_paid_meur_p50": q(pv_paid, 50) / 1e6, "pv_opp_meur_p50": q(pv_opp, 50) / 1e6,
                 "mcap_meur": row["mcap_eur"] / 1e6,
+                "stranded_year_p50": stranded_year, "p_stranded_2035": p_stranded,
+                "net_debt_ebitda_now": lev_now, "net_debt_ebitda_2030_p50": lev_p50, "p_pushed_over_covenant_2030": p_breach,
             })
             if s == keep_draws_for:
                 draws[row["company"]] = {"cvar": cvar, "cost_ebitda": ratio, "equity_elasticity": equity_hit}

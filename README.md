@@ -61,8 +61,10 @@ The registry files can be downloaded again from the Union Registry page of the E
 
 ## Outputs
 
-* `results/tables/stage1_exposure.csv`: cost/EBITDA and Climate VaR (median, 5% and 95%) by company and scenario. This is the
-  exposure table of the role.
+* `results/tables/stage1_exposure.csv`: cost/EBITDA, Climate VaR (median, 5% and 95%), stranded-asset probability and
+  year, pro-forma leverage, by company and scenario. This is the exposure table of the role (also shown in an interactive
+  dashboard built from these CSVs).
+* `results/tables/implied_pass_through.csv`, `pricing_gap.csv`: market-implied pass-through by sector and pricing gap by firm.
 * `results/tables/regressions.csv`, `summary.json`, `theta_draws.csv`: pricing test.
 * `results/tables/mispricing.csv`: scores, their decomposition (valuation residual and carbon adjustment), intervals and signals.
 * `results/tables/sensitivity.csv`: discount rate 6% / 10% and the 2030-2032 car-target averaging.
@@ -74,6 +76,10 @@ The registry files can be downloaded again from the Union Registry page of the E
 * Median Climate VaR (Market scenario): aviation 13.1%, cement 14.2%, shipping 1.5% of enterprise value, cars 0.6% of
   equity value. Cement rises from 5.6% at 50 EUR/t to 20.1% at 150 EUR/t; airlines barely move, because they pass most
   of the allowance cost on and their remaining exposure is the SAF premium.
+* Stranded assets (net carbon cost > 25% of EBITDA in a year before 2035): at 150 EUR/t five cement producers have a
+  probability above 50% (Buzzi 76%, crossing in 2032 on the median path); no airline above 35%.
+* Credit: carbon costs raise net debt / EBITDA by at most 0.3x at 150 EUR/t; no firm below a 3.0x covenant crosses it
+  with more than 5% probability.
 * Market-implied pass-through (weekly returns 2021-2026): aviation 0.90 (90% CI 0.87-0.93), close to ex-post estimates
   of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.67-0.80), against 20-40% measured on cement prices.
 * Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 35%, Titan
