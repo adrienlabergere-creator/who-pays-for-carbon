@@ -1,32 +1,32 @@
 {
   "n_regression": 27,
-  "theta": 1.1870105695678181,
-  "theta_se_hc3": 1.0541610104050514,
-  "theta_p_value_vs_0": 0.2601553720702955,
-  "theta_p_value_vs_1": 0.8591924144295211,
+  "theta": 1.1663601655544027,
+  "theta_se_hc3": 1.010640118756464,
+  "theta_p_value_vs_0": 0.2484671217285973,
+  "theta_p_value_vs_1": 0.8692519756755568,
   "theta_boot_p5_p50_p95": [
-    0.22369459902969127,
-    1.149024590472112,
-    3.1143161375743604
+    0.22442321232983795,
+    1.1235223812284683,
+    3.0568086928093576
   ],
   "theta_mc_p5_p50_p95": [
-    -0.011967848313959749,
-    0.3324386486896376,
-    1.4262704938575954
+    0.04409721163170321,
+    0.3781704113630539,
+    1.5677401301177065
   ],
   "price_sigma_annual_changes": 0.3527126568546398,
   "price_sigma_weekly_scaled": 0.41762958822664026,
   "adj_r2_controls": 0.4298902048010135,
-  "adj_r2_with_z": 0.5004904983043351,
+  "adj_r2_with_z": 0.5026452283298269,
   "price_sigma": 0.3532541518911295,
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
   "price_curve_2030": 99.19,
-  "kappa": -0.25333756930635626,
-  "kappa_se": 0.09524778738366821,
-  "kappa_p_vs_1": 1.5166232486375026e-39,
-  "kappa_2018": -0.23734227733998917,
-  "kappa_2018_se": 0.1216475518194229,
+  "kappa": -0.24557355825464236,
+  "kappa_se": 0.09223934592857778,
+  "kappa_p_vs_1": 1.4869155254356714e-41,
+  "kappa_2018": -0.229231700406187,
+  "kappa_2018_se": 0.1171930202954644,
   "long_short": {
     "ann_return": -0.05385492299286792,
     "ann_vol": 0.102776199673858,
@@ -96,30 +96,30 @@
   "implied_pass_through": [
     {
       "sector": "automotive",
-      "implied_pass_through": 1.505,
-      "se": 0.386,
-      "ci90_low": 0.871,
-      "ci90_high": 2.14,
+      "implied_pass_through": 1.529,
+      "se": 0.402,
+      "ci90_low": 0.867,
+      "ci90_high": 2.19,
       "median_opp_to_mcap": 0.008,
       "firms": 9,
       "weeks": 310
     },
     {
       "sector": "aviation",
-      "implied_pass_through": 0.903,
+      "implied_pass_through": 0.902,
       "se": 0.018,
-      "ci90_low": 0.873,
-      "ci90_high": 0.933,
-      "median_opp_to_mcap": 1.323,
+      "ci90_low": 0.872,
+      "ci90_high": 0.932,
+      "median_opp_to_mcap": 1.337,
       "firms": 10,
       "weeks": 310
     },
     {
       "sector": "cement",
-      "implied_pass_through": 0.737,
+      "implied_pass_through": 0.742,
       "se": 0.039,
-      "ci90_low": 0.674,
-      "ci90_high": 0.801,
+      "ci90_low": 0.678,
+      "ci90_high": 0.805,
       "median_opp_to_mcap": 0.559,
       "firms": 8,
       "weeks": 310
@@ -129,16 +129,16 @@
       "implied_pass_through": 1.082,
       "se": 0.053,
       "ci90_low": 0.995,
-      "ci90_high": 1.17,
-      "median_opp_to_mcap": 0.068,
+      "ci90_high": 1.169,
+      "median_opp_to_mcap": 0.069,
       "firms": 10,
       "weeks": 310
     }
   ],
   "pricing_gap_median": {
     "automotive": 0.01,
-    "aviation": 0.096,
-    "cement": 0.245,
+    "aviation": 0.095,
+    "cement": 0.247,
     "shipping": 0.022
   },
   "price_backtest": {
@@ -177,66 +177,81 @@
   },
   "theta_by_sector": {
     "aviation": [
-      0.4082955840776911,
-      2.612066345756379
+      0.4272532996877937,
+      2.697729320943926
     ],
     "cement": [
-      2.412700538680842,
-      2.5512881581809963
+      2.2697353458435914,
+      2.5410991093928335
     ],
     "shipping": [
-      0.8809988982304214,
-      2.0718104698990465
+      0.8645377522974536,
+      1.729865676709993
     ]
   },
   "theta_trailing_multiple": [
-    1.8605172276063509,
-    0.5640636427460607,
+    1.8209036442795707,
+    0.5457083189460799,
     27
   ],
   "tpi_robustness": {
-    "theta": 1.1166725203674344,
-    "theta_se": 1.000617810486566,
-    "kappa": -0.24234117958708676,
-    "kappa_se": 0.09317799744538122,
+    "theta": 1.0816930132030838,
+    "theta_se": 0.9992865581566305,
+    "kappa": -0.23717130939369807,
+    "kappa_se": 0.0908356178905091,
     "firms_with_target": 13
+  },
+  "student_robustness": {
+    "cvar_median_market": {
+      "automotive": 0.006,
+      "aviation": 0.139,
+      "cement": 0.143,
+      "shipping": 0.015
+    },
+    "firms_p_stranded_over_half_high": 5,
+    "implied_pass_through": {
+      "automotive": 1.502,
+      "aviation": 0.904,
+      "cement": 0.734,
+      "shipping": 1.085
+    }
   },
   "sensitivity": [
     {
       "run": "baseline (8%, current car law)",
-      "theta": 1.187,
-      "p_value": 0.2602,
+      "theta": 1.1664,
+      "p_value": 0.2485,
       "median_cvar_automotive": 0.0058,
-      "median_cvar_aviation": 0.1313,
-      "median_cvar_cement": 0.1423,
-      "median_cvar_shipping": 0.0149
+      "median_cvar_aviation": 0.1327,
+      "median_cvar_cement": 0.1457,
+      "median_cvar_shipping": 0.0151
     },
     {
       "run": "discount 6%",
-      "theta": 0.7346,
-      "p_value": 0.3543,
+      "theta": 0.7136,
+      "p_value": 0.3547,
       "median_cvar_automotive": 0.0063,
-      "median_cvar_aviation": 0.1842,
-      "median_cvar_cement": 0.1981,
-      "median_cvar_shipping": 0.0186
+      "median_cvar_aviation": 0.1672,
+      "median_cvar_cement": 0.2107,
+      "median_cvar_shipping": 0.0189
     },
     {
       "run": "discount 10%",
-      "theta": 1.4881,
-      "p_value": 0.3279,
+      "theta": 1.4753,
+      "p_value": 0.3212,
       "median_cvar_automotive": 0.0052,
-      "median_cvar_aviation": 0.1188,
-      "median_cvar_cement": 0.102,
-      "median_cvar_shipping": 0.012
+      "median_cvar_aviation": 0.1115,
+      "median_cvar_cement": 0.1082,
+      "median_cvar_shipping": 0.0122
     },
     {
       "run": "cars: Commission proposal",
-      "theta": 1.107,
-      "p_value": 0.3309,
+      "theta": 1.0751,
+      "p_value": 0.3411,
       "median_cvar_automotive": 0.005,
-      "median_cvar_aviation": 0.1426,
-      "median_cvar_cement": 0.1394,
-      "median_cvar_shipping": 0.0147
+      "median_cvar_aviation": 0.1341,
+      "median_cvar_cement": 0.1488,
+      "median_cvar_shipping": 0.0149
     }
   ]
 }

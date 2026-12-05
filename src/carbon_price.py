@@ -37,8 +37,7 @@ def calibrate():
     eua = weekly_eua()
     sigma = np.log(eua).diff(52).dropna().std(ddof=1)        # overlapping 52-week log changes
     sigma_weekly_scaled = np.log(eua).diff().dropna().std(ddof=1) * np.sqrt(52)
-    # fat tails: Student-t fitted (location 0) to the same 52-week log changes; the normal model under-covered
-    # extreme moves in the back-test (2022 spike and crash)
+    # Student-t fitted (location 0) to the same 52-week log changes, for the fat-tailed robustness run
     from scipy.stats import t as student
     t_df, _, t_scale = student.fit(np.log(eua).diff(52).dropna().to_numpy(), floc=0)
     return {"t_df": float(max(t_df, 2.5)), "t_scale": float(t_scale),"annual": annual, "sigma": sigma, "sigma_annual_changes": sigma_annual_changes,

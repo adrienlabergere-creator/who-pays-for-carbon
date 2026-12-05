@@ -149,6 +149,17 @@ def main(quick=False):
                                      "kappa": float(k_tpi.params["x"]), "kappa_se": float(k_tpi.bse["x"]),
                                      "firms_with_target": int(companies["tpi_decline"].notna().sum())}
 
+    # robustness: fat-tailed (Student-t) price shocks instead of log-normal ones
+    C.PRICE_SHOCKS = "student"
+    s1_t, _, _ = exposure.run(companies, n=min(n_sims, 3000))
+    C.PRICE_SHOCKS = "normal"
+    s1_t_m = s1_t[s1_t["company"] != "Jet2"]
+    ipt_t = carbon_beta.implied_pass_through(cbr["panel"], s1_t)
+    summary["student_robustness"] = {
+        "cvar_median_market": s1_t_m[s1_t_m["scenario"] == "Market"].groupby("sector")["cvar_p50"].median().round(3).to_dict(),
+        "firms_p_stranded_over_half_high": int((s1_t[s1_t["scenario"].str.startswith("High")]["p_stranded_2035"] > 0.5).sum()),
+        "implied_pass_through": ipt_t.set_index("sector")["implied_pass_through"].round(3).to_dict()}
+
     print("4/5 Sensitivity runs ...")
     sens = []
     for label, kw in [("discount 6%", {"r": 0.06}), ("discount 10%", {"r": 0.10}),

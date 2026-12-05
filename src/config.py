@@ -117,7 +117,9 @@ NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
 # against a typical bank covenant.
 STRANDED_THRESHOLD = 0.25
 LEVERAGE_COVENANT = 3.0
-PRICE_SHOCKS = "student"          # "student" (fat tails, main) or "normal"
+PRICE_SHOCKS = "normal"           # main: log-normal shocks with the empirical sigma; "student" = fat-tailed robustness
+                                  # (a Student-t fitted to one-year changes covers the one-year back-test better, but
+                                  # its tails compound over ten years into implausible prices, >1,000 EUR/t in 2035)
 # Firm-specific decline from TPI targets (robustness): intensity CAGR 2025-2030 targeted, minus activity growth
 TPI_DECLINE = False              # set by main.py for the robustness run
 ACTIVITY_GROWTH = {"aviation": 0.03, "shipping": 0.02, "cement": 0.0}
