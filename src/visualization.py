@@ -194,16 +194,18 @@ def long_short_chart(series: pd.DataFrame):
 
 def pricing_gap_chart(gap: pd.DataFrame):
     """Share of market value the market adds back relative to the literature pass-through (median and 90% CI)."""
-    d = gap[gap["sector"].isin(["aviation", "cement"]) & (gap["company"] != "Jet2")]
-    d = d.sort_values(["sector", "pricing_gap"]).reset_index(drop=True)
-    fig, ax = plt.subplots(figsize=(3.45, 3.0))
+    d = gap[gap["sector"].isin(["aviation", "cement", "shipping"]) & (gap["company"] != "Jet2")].copy()
+    d["company"] = d["company"].replace({"d'Amico International Shipping": "d'Amico", "Wallenius Wilhelmsen": "Wallenius Wilh."})
+    order = {"shipping": 0, "aviation": 1, "cement": 2}
+    d = d.assign(o=d["sector"].map(order)).sort_values(["o", "pricing_gap"]).reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(3.45, 3.6))
     for i, r in d.iterrows():
         col, mk = SECTOR_STYLE[r["sector"]]
         ax.hlines(i, 100 * r["pricing_gap_ci90_low"], 100 * r["pricing_gap_ci90_high"], color=col, lw=1.6, alpha=0.6)
         ax.scatter(100 * r["pricing_gap"], i, color=col, marker=mk, s=30, zorder=3, edgecolor="white", linewidth=0.8,
                    label=r["sector"].capitalize() if i == d.index[d["sector"] == r["sector"]][0] else None)
     ax.set_yticks(range(len(d)))
-    ax.set_yticklabels(d["company"], fontsize=6)
+    ax.set_yticklabels(d["company"], fontsize=5.2)
     ax.axvline(0, color=MUTED, lw=0.8)
     ax.set_xlabel("Pricing gap, % of market cap (implied minus literature pass-through)")
     ax.set_title("Value the market adds back through pass-through", loc="left")
