@@ -1,4 +1,9 @@
-"""Figures for the paper and the slides (PNG, 200 dpi)."""
+"""Figures for the paper and the slides (PNG, 250 dpi).
+
+Every chart function takes `out_dir` (default results/figures) and draws inside a local matplotlib style
+context, so importing this module does not change matplotlib's global settings."""
+import functools
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -6,8 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from . import config as C
 from . import carbon_price as cp
+from . import config as C
 
 SECTOR_STYLE = {  # fixed categorical order, with a marker shape so identity is never colour alone
     "aviation": ("#257de0", "o"), "cement": ("#f47230", "s"),
@@ -17,21 +22,34 @@ SCEN_COLORS = {"Low (50 EUR/t in 2030)": "#00b894", "Central (100 EUR/t in 2030)
                "High (150 EUR/t in 2030)": "#f47230", "Market": "#666666"}
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
-plt.rcParams.update({
+STYLE = {
     "figure.dpi": 250, "savefig.dpi": 250, "font.size": 7, "axes.titlesize": 7.5, "axes.labelsize": 7,
     "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.spines.top": False,
     "axes.spines.right": False, "legend.frameon": False, "font.family": "DejaVu Sans",
-})
+}
 
 
-def _save(fig, name):
-    C.FIGURES.mkdir(parents=True, exist_ok=True)
-    fig.savefig(C.FIGURES / f"{name}.png", bbox_inches="tight")
-    plt.close(fig)
+def _styled(func):
+    """Draw with the house style without touching the global matplotlib configuration."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        with plt.rc_context(STYLE):
+            return func(*args, **kwargs)
+    return wrapper
 
 
-def price_fan(cal, n=5000):
+def _save(fig, name, out_dir=None):
+    out_dir = C.FIGURES if out_dir is None else out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        fig.savefig(out_dir / f"{name}.png", bbox_inches="tight")
+    finally:
+        plt.close(fig)
+
+
+@_styled
+def price_fan(cal, n=5000, out_dir=None):
     fig, ax = plt.subplots(figsize=(3.45, 2.3))
     hist = cal["annual"].loc[2013:C.BASE_YEAR]
     ax.plot(hist.index, hist.values, color=INK, lw=2, label="EU ETS price, annual mean (ICAP)")
@@ -40,7 +58,8 @@ def price_fan(cal, n=5000):
         years, p = cp.simulate_paths(s, n, rng, cal)
         lo, med, hi = np.percentile(p, [5, 50, 95], axis=0)
         col = SCEN_COLORS[s]
-        ax.plot(years, med, color=col, lw=2, ls="--" if s == "Market" else "-", label="Market (EUA futures curve)" if s == "Market" else s)
+        ax.plot(years, med, color=col, lw=2, ls="--" if s == "Market" else "-",
+                label="Market (EUA futures curve)" if s == "Market" else s)
         if s == "Central (100 EUR/t in 2030)":
             ax.fill_between(years, np.percentile(p, 25, axis=0), np.percentile(p, 75, axis=0), color=col,
                             alpha=0.12, lw=0)
@@ -48,10 +67,11 @@ def price_fan(cal, n=5000):
     ax.set_ylim(0, 260)
     ax.set_title("EU ETS price: history and scenario medians", loc="left")
     ax.legend(fontsize=5.5, ncol=1, loc="upper left")
-    _save(fig, "fig1_price_scenarios")
+    _save(fig, "fig1_price_scenarios", out_dir)
 
 
-def cvar_by_company(stage1: pd.DataFrame, scenario="Market"):
+@_styled
+def cvar_by_company(stage1: pd.DataFrame, scenario="Market", out_dir=None):
     d = stage1[stage1["scenario"] == scenario].copy()
     d = d[d["company"] != "Jet2"]
     order = [s for s in ["aviation", "cement", "shipping"] if s in set(d["sector"])]
@@ -72,10 +92,11 @@ def cvar_by_company(stage1: pd.DataFrame, scenario="Market"):
     ax.set_xlabel("Climate VaR: PV of net carbon costs, % of enterprise value (median and 90% interval)")
     ax.set_title("Climate VaR by company, Market price scenario", loc="left")
     ax.legend(loc="lower right", fontsize=8)
-    _save(fig, "fig2_climate_var")
+    _save(fig, "fig2_climate_var", out_dir)
 
 
-def scenario_bars(stage1: pd.DataFrame):
+@_styled
+def scenario_bars(stage1: pd.DataFrame, out_dir=None):
     d = stage1[stage1["company"] != "Jet2"]
     scen = list(C.PRICE_SCENARIOS)
     piv = d[d["scenario"].isin(scen)].groupby(["sector", "scenario"])["cvar_p50"].median().unstack()[scen]
@@ -85,16 +106,17 @@ def scenario_bars(stage1: pd.DataFrame):
     x = np.arange(len(piv))
     for i, s in enumerate(scen):
         bars = ax.bar(x + (i - 1) * w, piv[s], width=w - 0.02, color=SCEN_COLORS[s], label=s)
-        for b, v in zip(bars, piv[s]):
+        for b, v in zip(bars, piv[s], strict=True):
             ax.text(b.get_x() + b.get_width() / 2, v + 0.4, f"{v:.1f}", ha="center", fontsize=5.2, color=INK)
     ax.set_xticks(x, [s.capitalize() for s in piv.index], fontsize=6.5)
     ax.set_ylabel("Median company Climate VaR, % of EV")
     ax.set_title("Climate VaR by carbon-price scenario", loc="left")
     ax.legend(fontsize=5.5)
-    _save(fig, "fig3_scenarios")
+    _save(fig, "fig3_scenarios", out_dir)
 
 
-def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float):
+@_styled
+def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float, out_dir=None):
     t = mis.set_index("company")
     fig, ax = plt.subplots(figsize=(3.45, 2.9))
     x = -t["carbon_adjustment"]          # z - sector mean of z (negative = more carbon cost than peers)
@@ -117,10 +139,11 @@ def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float):
     ax.set_ylabel("Valuation residual (log pts x100)")
     ax.set_title("Is the carbon bill in the multiple?", loc="left")
     ax.legend(fontsize=5.2, loc="upper left", ncol=1, framealpha=0.9, frameon=True, edgecolor="white")
-    _save(fig, "fig4_pricing_test")
+    _save(fig, "fig4_pricing_test", out_dir)
 
 
-def mispricing_chart(mis: pd.DataFrame):
+@_styled
+def mispricing_chart(mis: pd.DataFrame, out_dir=None):
     d = mis[mis["sector"].isin(["aviation", "cement"])].sort_values(["sector", "ms_p50"])
     fig, ax = plt.subplots(figsize=(3.45, 3.3))
     y = np.arange(len(d))
@@ -135,10 +158,11 @@ def mispricing_chart(mis: pd.DataFrame):
     ax.set_yticks(y, d["company"] + " (" + d["sector"].str[:3] + ")", fontsize=6)
     ax.set_xlabel("Score, log pts x100 (median, 90% interval); > 0 = rich")
     ax.set_title("Mispricing score, aviation and cement", loc="left")
-    _save(fig, "fig5_mispricing")
+    _save(fig, "fig5_mispricing", out_dir)
 
 
-def theta_hist(boot: np.ndarray, mc: np.ndarray):
+@_styled
+def theta_hist(boot: np.ndarray, mc: np.ndarray, out_dir=None):
     fig, ax = plt.subplots(figsize=(3.45, 2.3))
     bins = np.linspace(-2, 3, 41)
     ax.hist(boot, bins=bins, color="#257de0", alpha=0.55, label="Bootstrap (sampling uncertainty)")
@@ -153,10 +177,11 @@ def theta_hist(boot: np.ndarray, mc: np.ndarray):
     ax.set_ylabel("Count")
     ax.set_title("Uncertainty on the pricing coefficient", loc="left")
     ax.legend(fontsize=5.5, loc="upper right", ncol=1)
-    _save(fig, "fig6_theta")
+    _save(fig, "fig6_theta", out_dir)
 
 
-def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float):
+@_styled
+def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float, out_dir=None):
     d = betas.dropna(subset=["predicted_carbon_beta"])
     fig, ax = plt.subplots(figsize=(3.45, 2.9))
     for s, (col, mk) in SECTOR_STYLE.items():
@@ -176,10 +201,11 @@ def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float):
     ax.set_ylabel("Estimated carbon beta (90% CI)")
     ax.set_title("Do shares move with the EUA price?", loc="left")
     ax.legend(fontsize=5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
-    _save(fig, "fig7_carbon_beta")
+    _save(fig, "fig7_carbon_beta", out_dir)
 
 
-def long_short_chart(series: pd.DataFrame):
+@_styled
+def long_short_chart(series: pd.DataFrame, out_dir=None):
     """Cumulative log return of the sector-neutral high-minus-low exposure portfolio, next to the EUA price."""
     fig, ax = plt.subplots(figsize=(3.45, 2.2))
     cum = series[["hml", "reua"]].cumsum()
@@ -189,13 +215,15 @@ def long_short_chart(series: pd.DataFrame):
     ax.set_ylabel("Cumulative log return (%)")
     ax.set_title("High- vs low-exposure firms, 2021-2026", loc="left")
     ax.legend(fontsize=5.2, loc="upper left", frameon=True, framealpha=0.9, edgecolor="white")
-    _save(fig, "fig8_long_short")
+    _save(fig, "fig8_long_short", out_dir)
 
 
-def pricing_gap_chart(gap: pd.DataFrame):
+@_styled
+def pricing_gap_chart(gap: pd.DataFrame, out_dir=None):
     """Share of market value the market adds back relative to the literature pass-through (median and 90% CI)."""
     d = gap[gap["sector"].isin(["aviation", "cement", "shipping"]) & (gap["company"] != "Jet2")].copy()
-    d["company"] = d["company"].replace({"d'Amico International Shipping": "d'Amico", "Wallenius Wilhelmsen": "Wallenius Wilh."})
+    d["company"] = d["company"].replace({"d'Amico International Shipping": "d'Amico",
+                                         "Wallenius Wilhelmsen": "Wallenius Wilh."})
     order = {"shipping": 0, "aviation": 1, "cement": 2}
     d = d.assign(o=d["sector"].map(order)).sort_values(["o", "pricing_gap"]).reset_index(drop=True)
     fig, ax = plt.subplots(figsize=(3.45, 3.6))
@@ -210,4 +238,4 @@ def pricing_gap_chart(gap: pd.DataFrame):
     ax.set_xlabel("Pricing gap, % of market cap (implied minus literature pass-through)")
     ax.set_title("Value the market adds back through pass-through", loc="left")
     ax.legend(fontsize=5.5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
-    _save(fig, "fig9_pricing_gap")
+    _save(fig, "fig9_pricing_gap", out_dir)

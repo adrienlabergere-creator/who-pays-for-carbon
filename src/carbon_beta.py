@@ -19,7 +19,6 @@ import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
 
-from . import config as cfg
 from .data_processing import load_weekly
 
 START, END = "2021-01-01", "2026-12-31"     # EU ETS phase 4: the regime in which today's rules apply
@@ -74,7 +73,7 @@ def cross_section(betas: pd.DataFrame, predicted: pd.Series):
 
 
 def sector_portfolios(panel: pd.DataFrame) -> pd.DataFrame:
-    """Equal-weighted sector portfolios: one carbon beta per sector (easier to read than 37 noisy ones)."""
+    """Equal-weighted sector portfolios: one carbon beta per sector (easier to read than one noisy beta per firm)."""
     rows = []
     for s, g in panel.groupby("sector"):
         port = g.groupby("date")[["r", "rm", "reua"]].mean()
@@ -99,7 +98,7 @@ def run(companies: pd.DataFrame, stage1: pd.DataFrame, start=START, energy=False
 
 def long_short(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> dict:
     """Sector-neutral 'high minus low exposure' portfolio. In each sector, equal-weighted long the firms with a
-    Climate VaR above the sector median and short those below; the four sector spreads are averaged each week.
+    Climate VaR above the sector median and short those below; the sector spreads are averaged each week.
     If markets priced carbon, this portfolio would load negatively on the EUA price (it is short carbon risk
     by construction in value terms: long the firms that lose most when the price rises)."""
     s1 = stage1[stage1["scenario"] == "Market"].set_index("company")["cvar_p50"]
@@ -119,6 +118,22 @@ def long_short(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> dict:
     return {"series": d, "model": res, "ann_return": ann, "ann_vol": vol, "sharpe": ann / vol,
             "t_mean": d["hml"].mean() / (d["hml"].std(ddof=1) / np.sqrt(len(d))), "weeks": len(d),
             "members": members}
+
+
+def kappa_row(res, sample: str, term: str = "all", coef: str = "x") -> dict:
+    """One row of the kappa table: estimate, s.e. and p-values against 0 (no pricing) and 1 (full pricing)."""
+    return {"sample": sample, "term": term, "kappa": res.params[coef], "se": res.bse[coef],
+            "p_vs_0": res.pvalues[coef], "p_vs_1": float(res.t_test(f"{coef} = 1").pvalue), "n": int(res.nobs)}
+
+
+def kappa_table(main: dict, long_sample: dict, no_energy: dict) -> pd.DataFrame:
+    """Pooled kappa for the main sample, the 2018-2026 sample, without energy factors, and by sector."""
+    rows = [kappa_row(main["pooled"], "2021-2026"), kappa_row(long_sample["pooled"], "2018-2026"),
+            kappa_row(no_energy["pooled"], "no energy factors")]
+    by_sector = main["pooled_sector"]
+    for term in [t for t in by_sector.params.index if t.startswith("x:")]:
+        rows.append(kappa_row(by_sector, "2021-2026", term=term.split("[")[1].rstrip("]"), coef=term))
+    return pd.DataFrame(rows)
 
 
 def implied_pass_through(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> pd.DataFrame:
@@ -147,3 +162,22 @@ def implied_pass_through(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True)
                                                   / s1.loc[s1["sector"] == sector, "mcap_meur"]).median()),
                      "firms": g["company"].nunique(), "weeks": g["date"].nunique()})
     return pd.DataFrame(rows)
+
+
+def pricing_gap(companies: pd.DataFrame, stage1: pd.DataFrame, ipt: pd.DataFrame) -> pd.DataFrame:
+    """Value the market adds back relative to the literature's pass-through, as a share of market cap:
+        gap_i = (pi_implied_sector - pi_assumed_i) x PV_opp_i / MarketCap_i   (> 0: shares price more pass-through)
+    pi_assumed_i is the middle of the Uniform range of config.PASS_THROUGH used in Stage 1; the 90% interval only
+    reflects the standard error of the implied pass-through."""
+    from .exposure import pass_through_range
+    s1m = stage1[stage1["scenario"] == "Market"].set_index("company")
+    pt_mid = {r["company"]: float(np.mean(pass_through_range(r))) for _, r in companies.iterrows()}
+    ipt_s = ipt.set_index("sector")
+    gap = pd.DataFrame({"sector": s1m["sector"], "pass_through_assumed": pd.Series(pt_mid),
+                        "pass_through_implied": s1m["sector"].map(ipt_s["implied_pass_through"]),
+                        "se_implied": s1m["sector"].map(ipt_s["se"]),
+                        "opp_to_mcap": s1m["pv_opp_meur_p50"] / s1m["mcap_meur"]})
+    gap["pricing_gap"] = (gap["pass_through_implied"] - gap["pass_through_assumed"]) * gap["opp_to_mcap"]
+    gap["pricing_gap_ci90_low"] = gap["pricing_gap"] - 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
+    gap["pricing_gap_ci90_high"] = gap["pricing_gap"] + 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
+    return gap.reset_index(names="company")

@@ -1,0 +1,45 @@
+# Tool configuration. Dependencies live in the requirements files (see README, "Environment"):
+#   requirements.txt      pipeline (computation)      app/requirements.txt   Streamlit app
+#   requirements-dev.txt  both + tests and linting    requirements-lock.txt  exact versions used by `make setup`
+[project]
+name = "who-pays-for-carbon"
+version = "1.0.0"
+description = "Climate exposure and market-implied carbon cost pass-through in European hard-to-abate sectors"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["paper", "docs"]
+force-exclude = true          # respect the exclusions below even for files named on the command line
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, simplifications
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+ignore = [
+    "E731",   # small lambdas kept where they read better
+    "B008",   # defaults computed from config at import time are intentional
+    "SIM108", # ternaries are not always clearer
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "app"]
+
+[tool.ruff.format]
+quote-style = "double"
+# The scientific modules keep their original layout so that the review diff only shows real changes;
+# `ruff format` (and the format check) applies to the new code. Remove a file from this list to format it.
+exclude = [
+    "src/carbon_beta.py", "src/carbon_price.py", "src/config.py", "src/data_processing.py", "src/exposure.py",
+    "src/report_tables.py", "src/tpi.py", "src/uk_ets.py", "src/validation.py", "src/valuation.py",
+    "src/visualization.py", "main.py",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "error::DeprecationWarning:src.*",
+    "ignore:Workbook contains no default style:UserWarning",
+]

@@ -13,17 +13,25 @@ from . import config as C
 NAMES = {"Ryanair": "Ryanair", "easyJet": "Easyjet", "Wizz Air": "Wizz Air", "Lufthansa": "Lufthansa",
          "Air France-KLM": "Air France KLM", "IAG": "IAG", "Maersk": "AP Moller – Maersk",
          "Hapag-Lloyd": "Hapag-Lloyd", "Heidelberg Materials": "HeidelbergCement", "Holcim": "Holcim",
-         "CRH": "CRH", "Buzzi": "Buzzi Unicem", "CEMEX": "Cemex", "Volkswagen": "Volkswagen",
-         "Stellantis": "Stellantis NV", "BMW": "BMW", "Mercedes-Benz": "Mercedes-Benz", "Renault": "Renault",
-         "Toyota": "Toyota", "Ford": "Ford", "Hyundai": "Hyundai"}
-DIR = C.RAW / "tpi"
+         "CRH": "CRH", "Buzzi": "Buzzi Unicem", "CEMEX": "Cemex"}   # sample companies assessed by TPI
+DIR = C.TPI_DIR
+CP_PATTERN, MQ_PATTERN = "latest-cp-assessments-*.csv", "latest-mq-assessments-v5-*.csv"
+
+
+def files(directory=None):
+    """(CP file, MQ file) if both TPI downloads are present, else None. TPI is optional."""
+    directory = DIR if directory is None else directory
+    cp = sorted(directory.glob(CP_PATTERN)) if directory.exists() else []
+    mq = sorted(directory.glob(MQ_PATTERN)) if directory.exists() else []
+    return (cp[-1], mq[-1]) if cp and mq else None
 
 
 def load() -> pd.DataFrame:
-    if not DIR.exists():
+    """TPI indicators per company; an empty table (TPI robustness skipped) when the files are absent."""
+    found = files()
+    if found is None:
         return pd.DataFrame(columns=["company"])
-    cp = pd.read_csv(next(DIR.glob("latest-cp-assessments-*.csv")))
-    mq = pd.read_csv(next(DIR.glob("latest-mq-assessments-v5-*.csv")))
+    cp, mq = (pd.read_csv(f) for f in found)
     rows = []
     for comp, name in NAMES.items():
         r = cp[cp["Company Name"] == name]
@@ -37,8 +45,7 @@ def load() -> pd.DataFrame:
             out.update({"tpi_alignment_2030": r["Carbon Performance Alignment 2030"], "tpi_last_year": last,
                         "tpi_intensity_cagr_achieved": hist, "tpi_intensity_cagr_target": tgt})
         rows.append(out)
-    t = pd.DataFrame(rows)
-    return t
+    return pd.DataFrame(rows)
 
 
 def target_decline(t: pd.DataFrame, companies: pd.DataFrame) -> pd.Series:
