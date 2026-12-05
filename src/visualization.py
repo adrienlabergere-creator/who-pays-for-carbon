@@ -70,7 +70,7 @@ def cvar_by_company(stage1: pd.DataFrame, scenario="Market"):
     ax.set_xlim(0, 300)
     ax.set_xticks([0, 1, 5, 10, 20, 50, 100, 200], ["0", "1", "5", "10", "20", "50", "100", "200"])
     ax.set_xlabel("Climate VaR: PV of net carbon costs, % of enterprise value (median and 90% interval)")
-    ax.set_title("Stage 1. Climate VaR by company, Market price scenario", loc="left")
+    ax.set_title("Climate VaR by company, Market price scenario", loc="left")
     ax.legend(loc="lower right", fontsize=8)
     _save(fig, "fig2_climate_var")
 
@@ -115,7 +115,7 @@ def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float):
     ax.axhline(0, color=MUTED, lw=0.6)
     ax.set_xlabel("log(1 - Climate VaR) minus sector mean (x100)")
     ax.set_ylabel("Valuation residual (log pts x100)")
-    ax.set_title("Stage 2. Is the carbon bill in the multiple?", loc="left")
+    ax.set_title("Is the carbon bill in the multiple?", loc="left")
     ax.legend(fontsize=5.2, loc="upper left", ncol=1, framealpha=0.9, frameon=True, edgecolor="white")
     _save(fig, "fig4_pricing_test")
 
@@ -174,7 +174,7 @@ def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float):
                         xytext=(3, 4), textcoords="offset points")
     ax.set_xlabel("Predicted carbon beta: -PV of net allowance costs / market cap")
     ax.set_ylabel("Estimated carbon beta (90% CI)")
-    ax.set_title("Stage 2b. Do shares move with the EUA price?", loc="left")
+    ax.set_title("Do shares move with the EUA price?", loc="left")
     ax.legend(fontsize=5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
     _save(fig, "fig7_carbon_beta")
 
