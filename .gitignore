@@ -29,3 +29,12 @@ __pycache__/
 # Bloomberg data: licensed, not redistributed (see README)
 data/raw/bloomberg_export_*.xlsx
 data/raw/tpi/
+
+# Outputs of `make quick` (never versioned) and the temporary environment of `make lock`
+results/quick/
+.venv-lock/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.streamlit/secrets.toml

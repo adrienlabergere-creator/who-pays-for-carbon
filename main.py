@@ -1,200 +1,284 @@
-"""Climate Exposure & Mispricing Score - single entry point.
+"""Who pays for carbon? Single entry point of the pipeline.
 
-    python main.py            # full run (about 2-3 minutes)
-    python main.py --quick    # fewer simulations, for a fast check
+    python main.py               # reference run: writes data/processed, results/ and paper/tables (about 1 minute)
+    python main.py --quick       # fewer simulations; writes only under results/quick/ (reference files untouched)
+    python main.py --check-data  # check the inputs and stop (nothing is computed or written)
 
 Steps: (1) build the company table from the EU and UK ETS registries and Bloomberg market data;
-(2) Stage 1 Monte Carlo of carbon costs and Climate VaR under four price scenarios;
-(3) Stage 2 pricing test and mispricing scores, with bootstrap and Monte Carlo propagation;
-(4) sensitivity runs; (5) tables in results/tables and figures in results/figures.
+(2) Stage 1 Monte Carlo of carbon costs and Climate VaR under four price scenarios (market curve, 50, 100,
+150 EUR/t in 2030); (3) Stage 2 pricing test and mispricing scores, with bootstrap and Monte Carlo propagation;
+(4) market tests on weekly returns (carbon beta, implied pass-through, pricing gap), robustness and sensitivity
+runs; (5) tables in results/tables, figures in results/figures and LaTeX rows in paper/tables.
 """
 import argparse
 import json
+import logging
+import sys
 import warnings
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
+from src import carbon_beta, carbon_price, data_processing, exposure, inputs, report_tables, validation, valuation
 from src import config as C
-from src import carbon_beta, data_processing, exposure, report_tables, valuation, visualization
+from src import visualization as viz
 
-warnings.filterwarnings("ignore")
+log = logging.getLogger("pipeline")
 
 
-def main(quick=False):
-    n_sims = 1000 if quick else C.N_SIMS
-    n_prop = 200 if quick else 1000
-    n_boot = 300 if quick else 2000
-    C.TABLES.mkdir(parents=True, exist_ok=True)
+@dataclass(frozen=True)
+class RunSize:
+    """Number of draws. The quick run only changes these numbers, never an assumption."""
+    sims: int          # Stage 1 Monte Carlo draws per scenario
+    propagation: int   # Climate VaR draws propagated through Stage 2
+    bootstrap: int     # pairs-bootstrap draws for theta
 
-    print("1/5 Building the company table ...")
-    companies = data_processing.build()
-    print(f"    {len(companies)} companies, {companies['sector'].value_counts().to_dict()}")
+    @property
+    def robustness_sims(self) -> int:     # robustness and sensitivity runs use fewer draws, as before
+        return min(self.sims, 2000)
 
-    print("2/5 Stage 1: Monte Carlo of carbon costs ...")
-    stage1, draws, cal = exposure.run(companies, n=n_sims)
-    stage1.to_csv(C.TABLES / "stage1_exposure.csv", index=False)
-    print(f"    price sigma {cal['sigma']:.3f}, 2025 mean {cal['p_base']:.1f} EUR/t, "
-          f"last {cal['p_last']:.1f} EUR/t ({cal['last_date'].date()})")
+    @property
+    def student_sims(self) -> int:
+        return min(self.sims, 3000)
 
-    print("3/5 Stage 2: pricing test and mispricing scores ...")
-    d = valuation.prepare(companies, stage1)
+
+FULL = RunSize(sims=C.N_SIMS, propagation=1000, bootstrap=2000)
+QUICK = RunSize(sims=1000, propagation=200, bootstrap=300)
+
+
+def _shown(path) -> str:
+    """Path relative to the repository when possible (for messages)."""
+    try:
+        return str(path.relative_to(C.ROOT))
+    except ValueError:
+        return str(path)
+
+
+def configure_warnings() -> None:
+    """Silence only the warnings known to be harmless; anything new stays visible."""
+    # openpyxl: some registry workbooks have no default cell style (formatting only, values are read correctly)
+    warnings.filterwarnings("ignore", message="Workbook contains no default style", category=UserWarning,
+                            module="openpyxl")
+    # resampled regressions that are rank deficient are counted in valuation.py (SingularMatrixWarning handled there)
+
+
+def stage1(companies, size):
+    stage1_tab, draws, cal = exposure.run(companies, n=size.sims)
+    log.info("    price sigma %.3f, 2025 mean %.1f EUR/t, last %.1f EUR/t (%s)", cal["sigma"], cal["p_base"],
+             cal["p_last"], cal["last_date"].date())
+    return stage1_tab, draws, cal
+
+
+def pricing_test(companies, stage1_tab, draws, cal, size, paths):
+    """Stage 2 (levels): theta, its bootstrap and Monte Carlo intervals, and the mispricing scores."""
+    d = valuation.prepare(companies, stage1_tab)
     models = valuation.fit_models(d)
-    valuation.regression_table(models).to_csv(C.TABLES / "regressions.csv", index=False)
-    boot = valuation.bootstrap_theta(d, n_boot=n_boot)
-    thetas, ms_draws = valuation.propagate(d, draws, n_use=n_prop)
+    valuation.regression_table(models).to_csv(paths.tables / "regressions.csv", index=False)
+    boot_diag, prop_diag = {}, {}
+    boot = valuation.bootstrap_theta(d, n_boot=size.bootstrap, diagnostics=boot_diag)
+    thetas, ms_draws = valuation.propagate(d, draws, n_use=size.propagation, diagnostics=prop_diag)
     mis = valuation.mispricing_table(d, ms_draws)
     pd.DataFrame({"theta_bootstrap": pd.Series(boot), "theta_monte_carlo": pd.Series(thetas)}) \
-        .to_csv(C.TABLES / "theta_draws.csv", index=False)
-    mis.to_csv(C.TABLES / "mispricing.csv", index=False)
-    theta_hat = models["B_climate_var"].params["z"]
+        .to_csv(paths.tables / "theta_draws.csv", index=False)
+    mis.to_csv(paths.tables / "mispricing.csv", index=False)
+    b = models["B_climate_var"]
     summary = {
-        "n_regression": int(models["B_climate_var"].nobs),
-        "theta": float(theta_hat),
-        "theta_se_hc3": float(models["B_climate_var"].bse["z"]),
-        "theta_p_value_vs_0": float(models["B_climate_var"].pvalues["z"]),
-        "theta_p_value_vs_1": float(models["B_climate_var"].t_test("z = 1").pvalue),
+        "n_regression": int(b.nobs),
+        "theta": float(b.params["z"]),
+        "theta_se_hc3": float(b.bse["z"]),
+        "theta_p_value_vs_0": float(b.pvalues["z"]),
+        "theta_p_value_vs_1": float(b.t_test("z = 1").pvalue),
         "theta_boot_p5_p50_p95": np.percentile(boot, [5, 50, 95]).tolist(),
         "theta_mc_p5_p50_p95": np.percentile(thetas, [5, 50, 95]).tolist(),
         "price_sigma_annual_changes": float(cal["sigma_annual_changes"]),
         "price_sigma_weekly_scaled": float(cal["sigma_weekly_scaled"]),
         "adj_r2_controls": float(models["A_controls"].rsquared_adj),
-        "adj_r2_with_z": float(models["B_climate_var"].rsquared_adj),
+        "adj_r2_with_z": float(b.rsquared_adj),
         "price_sigma": float(cal["sigma"]), "price_2025": float(cal["p_base"]), "price_last": float(cal["p_last"]),
         "price_curve_2030": C.EUA_FUTURES_CURVE[2030],
+        "draw_diagnostics": {"theta_bootstrap": boot_diag, "mispricing_propagation": prop_diag},
     }
+    return {"d": d, "models": models, "boot": boot, "thetas": thetas, "mis": mis, "summary": summary}
 
-    print("    carbon-beta panel (weekly returns) ...")
-    cbr = carbon_beta.run(companies, stage1, energy=True)            # main: with Brent and TTF gas factors
-    cbr_long = carbon_beta.run(companies, stage1, start="2018-01-01", energy=True)
-    cbr_noenergy = carbon_beta.run(companies, stage1, energy=False)
-    cbr["betas"].to_csv(C.TABLES / "carbon_betas.csv", index=False)
-    cbr["sector_portfolios"].to_csv(C.TABLES / "carbon_beta_sector_portfolios.csv", index=False)
-    pooled, pooled_s = cbr["pooled"], cbr["pooled_sector"]
-    kappa_rows = [{"sample": "2021-2026", "term": "all", "kappa": pooled.params["x"], "se": pooled.bse["x"],
-                   "p_vs_0": pooled.pvalues["x"], "p_vs_1": float(pooled.t_test("x = 1").pvalue), "n": int(pooled.nobs)},
-                  {"sample": "2018-2026", "term": "all", "kappa": cbr_long["pooled"].params["x"],
-                   "se": cbr_long["pooled"].bse["x"], "p_vs_0": cbr_long["pooled"].pvalues["x"],
-                   "p_vs_1": float(cbr_long["pooled"].t_test("x = 1").pvalue), "n": int(cbr_long["pooled"].nobs)},
-                  {"sample": "no energy factors", "term": "all", "kappa": cbr_noenergy["pooled"].params["x"],
-                   "se": cbr_noenergy["pooled"].bse["x"], "p_vs_0": cbr_noenergy["pooled"].pvalues["x"],
-                   "p_vs_1": float(cbr_noenergy["pooled"].t_test("x = 1").pvalue),
-                   "n": int(cbr_noenergy["pooled"].nobs)}]
-    for term in [t for t in pooled_s.params.index if t.startswith("x:")]:
-        kappa_rows.append({"sample": "2021-2026", "term": term.split("[")[1].rstrip("]"), "kappa": pooled_s.params[term],
-                           "se": pooled_s.bse[term], "p_vs_0": pooled_s.pvalues[term],
-                           "p_vs_1": float(pooled_s.t_test(f"{term} = 1").pvalue), "n": int(pooled_s.nobs)})
-    kappa_tab = pd.DataFrame(kappa_rows)
-    kappa_tab.to_csv(C.TABLES / "carbon_beta_kappa.csv", index=False)
-    summary["kappa"] = float(pooled.params["x"])
-    summary["kappa_se"] = float(pooled.bse["x"])
-    summary["kappa_p_vs_1"] = float(pooled.t_test("x = 1").pvalue)
-    summary["kappa_2018"] = float(cbr_long["pooled"].params["x"])
-    summary["kappa_2018_se"] = float(cbr_long["pooled"].bse["x"])
-    ls = carbon_beta.long_short(cbr["panel"], stage1)
-    ls["series"].to_csv(C.TABLES / "long_short_weekly.csv")
+
+def market_tests(companies, stage1_tab, paths):
+    """Stage 2 (weekly returns): carbon betas, pooled kappa, long/short portfolio, implied pass-through, pricing gap."""
+    cbr = carbon_beta.run(companies, stage1_tab, energy=True)            # main: with Brent and TTF gas factors
+    cbr_long = carbon_beta.run(companies, stage1_tab, start="2018-01-01", energy=True)
+    cbr_noenergy = carbon_beta.run(companies, stage1_tab, energy=False)
+    cbr["betas"].to_csv(paths.tables / "carbon_betas.csv", index=False)
+    cbr["sector_portfolios"].to_csv(paths.tables / "carbon_beta_sector_portfolios.csv", index=False)
+    carbon_beta.kappa_table(cbr, cbr_long, cbr_noenergy).to_csv(paths.tables / "carbon_beta_kappa.csv",
+                                                                index=False)
+    pooled = cbr["pooled"]
+    summary = {"kappa": float(pooled.params["x"]), "kappa_se": float(pooled.bse["x"]),
+               "kappa_p_vs_1": float(pooled.t_test("x = 1").pvalue),
+               "kappa_2018": float(cbr_long["pooled"].params["x"]),
+               "kappa_2018_se": float(cbr_long["pooled"].bse["x"])}
+    ls = carbon_beta.long_short(cbr["panel"], stage1_tab)
+    ls["series"].to_csv(paths.tables / "long_short_weekly.csv")
     m = ls["model"]
     summary["long_short"] = {"ann_return": float(ls["ann_return"]), "ann_vol": float(ls["ann_vol"]),
                              "sharpe": float(ls["sharpe"]), "t_mean": float(ls["t_mean"]), "weeks": ls["weeks"],
                              "beta_eua": float(m.params["reua"]), "beta_eua_se": float(m.bse["reua"]),
                              "alpha_ann": float(m.params["const"] * 52), "alpha_t": float(m.tvalues["const"]),
-                             "members": {f"{s}/{l}": list(v) for (s, l), v in ls["members"].items()}}
-    ipt = carbon_beta.implied_pass_through(cbr["panel"], stage1)
-    ipt.to_csv(C.TABLES / "implied_pass_through.csv", index=False)
+                             "members": {f"{s}/{leg}": list(v) for (s, leg), v in ls["members"].items()}}
+    ipt = carbon_beta.implied_pass_through(cbr["panel"], stage1_tab)
+    ipt.to_csv(paths.tables / "implied_pass_through.csv", index=False)
     summary["implied_pass_through"] = ipt.round(3).to_dict(orient="records")
-    # pricing gap: value the market adds back relative to the literature's pass-through
-    #   gap_i = (pi_implied_sector - pi_assumed_i) x PV_opp_i / MarketCap_i   (> 0: shares price more pass-through)
-    s1m = stage1[stage1["scenario"] == "Market"].set_index("company")
-    pt_mid = {c: float(np.mean(exposure._pass_through_range(r))) for c, r in companies.set_index("company")
-              .assign(company=lambda x: x.index).iterrows()}
-    ipt_s = ipt.set_index("sector")
-    gap = pd.DataFrame({"sector": s1m["sector"], "pass_through_assumed": pd.Series(pt_mid),
-                        "pass_through_implied": s1m["sector"].map(ipt_s["implied_pass_through"]),
-                        "se_implied": s1m["sector"].map(ipt_s["se"]),
-                        "opp_to_mcap": s1m["pv_opp_meur_p50"] / s1m["mcap_meur"]})
-    gap["pricing_gap"] = (gap["pass_through_implied"] - gap["pass_through_assumed"]) * gap["opp_to_mcap"]
-    gap["pricing_gap_ci90_low"] = gap["pricing_gap"] - 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
-    gap["pricing_gap_ci90_high"] = gap["pricing_gap"] + 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
-    gap.reset_index(names="company").to_csv(C.TABLES / "pricing_gap.csv", index=False)
+    gap = carbon_beta.pricing_gap(companies, stage1_tab, ipt)
+    gap.to_csv(paths.tables / "pricing_gap.csv", index=False)
     summary["pricing_gap_median"] = gap.groupby("sector")["pricing_gap"].median().round(3).to_dict()
-    from src import carbon_price, validation
-    bt = carbon_price.backtest()
-    summary["price_backtest"] = bt
+    return {"cbr": cbr, "ls": ls, "gap": gap, "summary": summary}
+
+
+def data_checks(companies, paths, models):
+    """Price-model back-test, Climate TRACE cross-check, UK ETS share and theta by sector."""
+    summary = {"price_backtest": carbon_price.backtest()}
     val = validation.cement_check(companies)
-    val.to_csv(C.TABLES / "cement_climate_trace_check.csv", index=False)
+    val.to_csv(paths.tables / "cement_climate_trace_check.csv", index=False)
     summary["cement_trace_ratio"] = val.set_index("company")["ratio_registry_to_trace"].round(3).to_dict()
-    uk = companies[["company", "sector", "e2025_t", "uk_e2025_t"]].dropna(subset=["uk_e2025_t"])
-    summary["uk_ets_share_of_emissions"] = (uk.set_index("company")["uk_e2025_t"]
-                                            / (uk.set_index("company")["uk_e2025_t"]
-                                               + uk.set_index("company")["e2025_t"])).round(3).to_dict()
-    summary["theta_by_sector"] = {k.split("[")[1].rstrip("]"): [float(models["D_by_sector"].params[k]),
-                                                                 float(models["D_by_sector"].bse[k])]
-                                  for k in models["D_by_sector"].params.index if k.startswith("z:")}
-    # robustness: trailing 12-month EV/EBITDA and leverage (Bloomberg) instead of forward ones
-    d_ttm = valuation.prepare(companies, stage1, multiple="ev_ebitda_ttm", lev_col="net_debt_ebitda_ttm")
+    uk = companies[["company", "sector", "e2025_t", "uk_e2025_t"]].dropna(subset=["uk_e2025_t"]).set_index("company")
+    summary["uk_ets_share_of_emissions"] = (uk["uk_e2025_t"] / (uk["uk_e2025_t"] + uk["e2025_t"])).round(3).to_dict()
+    by_sector = models["D_by_sector"]
+    summary["theta_by_sector"] = {k.split("[")[1].rstrip("]"): [float(by_sector.params[k]), float(by_sector.bse[k])]
+                                  for k in by_sector.params.index if k.startswith("z:")}
+    return summary
+
+
+def robustness(companies, stage1_tab, cal, panel, size, paths):
+    """Trailing multiples, firms meeting their TPI targets (if TPI is present), Student-t price shocks."""
+    summary = {}
+    d_ttm = valuation.prepare(companies, stage1_tab, multiple="ev_ebitda_ttm", lev_col="net_debt_ebitda_ttm")
     r_ttm = valuation.fit_models(d_ttm)["B_climate_var"]
     summary["theta_trailing_multiple"] = [float(r_ttm.params["z"]), float(r_ttm.bse["z"]), int(r_ttm.nobs)]
 
-    # TPI: achieved vs targeted intensity change, and a robustness run where firms meet their published targets
     tpi_cols = [c for c in companies if c.startswith("tpi_")]
     if tpi_cols:
-        companies[["company", "sector"] + tpi_cols].to_csv(C.TABLES / "tpi_targets.csv", index=False)
-        C.TPI_DECLINE = True
-        s1_tpi, _, _ = exposure.run(companies, scenarios=["Market"], n=min(n_sims, 2000))
-        C.TPI_DECLINE = False
+        companies[["company", "sector"] + tpi_cols].to_csv(paths.tables / "tpi_targets.csv", index=False)
+        s1_tpi, _, _ = exposure.run(companies, scenarios=["Market"], n=size.robustness_sims, tpi_decline=True,
+                                    cal=cal)
         r_tpi = valuation.fit_models(valuation.prepare(companies, s1_tpi))["B_climate_var"]
-        k_tpi = carbon_beta.pooled_test(cbr["panel"], -s1_tpi.set_index("company")["equity_elasticity_p50"],
-                                        energy=True)
+        k_tpi = carbon_beta.pooled_test(panel, -s1_tpi.set_index("company")["equity_elasticity_p50"], energy=True)
         summary["tpi_robustness"] = {"theta": float(r_tpi.params["z"]), "theta_se": float(r_tpi.bse["z"]),
                                      "kappa": float(k_tpi.params["x"]), "kappa_se": float(k_tpi.bse["x"]),
                                      "firms_with_target": int(companies["tpi_decline"].notna().sum())}
+    else:
+        log.info("    TPI files absent: TPI robustness skipped")
 
-    # robustness: fat-tailed (Student-t) price shocks instead of log-normal ones
-    C.PRICE_SHOCKS = "student"
-    s1_t, _, _ = exposure.run(companies, n=min(n_sims, 3000))
-    C.PRICE_SHOCKS = "normal"
+    s1_t, _, _ = exposure.run(companies, n=size.student_sims, price_shocks="student", cal=cal)
     s1_t_m = s1_t[s1_t["company"] != "Jet2"]
-    ipt_t = carbon_beta.implied_pass_through(cbr["panel"], s1_t)
+    ipt_t = carbon_beta.implied_pass_through(panel, s1_t)
     summary["student_robustness"] = {
-        "cvar_median_market": s1_t_m[s1_t_m["scenario"] == "Market"].groupby("sector")["cvar_p50"].median().round(3).to_dict(),
-        "firms_p_stranded_over_half_high": int((s1_t[s1_t["scenario"].str.startswith("High")]["p_stranded_2035"] > 0.5).sum()),
+        "cvar_median_market": s1_t_m[s1_t_m["scenario"] == "Market"].groupby("sector")["cvar_p50"]
+        .median().round(3).to_dict(),
+        "firms_p_stranded_over_half_high": int((s1_t[s1_t["scenario"].str.startswith("High")]["p_stranded_2035"]
+                                                > 0.5).sum()),
         "implied_pass_through": ipt_t.set_index("sector")["implied_pass_through"].round(3).to_dict()}
+    return summary
 
-    print("4/5 Sensitivity runs ...")
+
+def sensitivity(companies, stage1_tab, models, cal, size, paths):
+    """Discount rate 6% and 10% against the 8% baseline (Jet2 left out of the sector medians, as in the paper)."""
     sens = []
     for label, kw in [("discount 6%", {"r": 0.06}), ("discount 10%", {"r": 0.10})]:
-        s1, _, _ = exposure.run(companies, scenarios=["Market"], n=min(n_sims, 2000), **kw)
-        dd = valuation.prepare(companies, s1)
-        res = valuation.fit_models(dd)["B_climate_var"]
+        s1, _, _ = exposure.run(companies, scenarios=["Market"], n=size.robustness_sims, cal=cal, **kw)
+        res = valuation.fit_models(valuation.prepare(companies, s1))["B_climate_var"]
         med = s1[s1["company"] != "Jet2"].groupby("sector")["cvar_p50"].median()
         sens.append({"run": label, "theta": res.params["z"], "p_value": res.pvalues["z"],
                      **{f"median_cvar_{k}": v for k, v in med.items()}})
-    base_med = stage1[(stage1["scenario"] == "Market") & (stage1["company"] != "Jet2")] \
+    base_med = stage1_tab[(stage1_tab["scenario"] == "Market") & (stage1_tab["company"] != "Jet2")] \
         .groupby("sector")["cvar_p50"].median()
-    sens.insert(0, {"run": "baseline (8%)", "theta": theta_hat,
-                    "p_value": models["B_climate_var"].pvalues["z"],
+    b = models["B_climate_var"]
+    sens.insert(0, {"run": "baseline (8%)", "theta": b.params["z"], "p_value": b.pvalues["z"],
                     **{f"median_cvar_{k}": v for k, v in base_med.items()}})
-    pd.DataFrame(sens).to_csv(C.TABLES / "sensitivity.csv", index=False)
-    summary["sensitivity"] = pd.DataFrame(sens).round(4).to_dict(orient="records")
-    (C.TABLES / "summary.json").write_text(json.dumps(summary, indent=2))
+    tab = pd.DataFrame(sens)
+    tab.to_csv(paths.tables / "sensitivity.csv", index=False)
+    return {"sensitivity": tab.round(4).to_dict(orient="records")}
 
-    print("5/5 Figures ...")
-    visualization.price_fan(cal)
-    visualization.cvar_by_company(stage1)
-    visualization.scenario_bars(stage1)
-    visualization.pricing_test(d, mis, theta_hat)
-    visualization.mispricing_chart(mis)
-    visualization.theta_hist(boot, thetas)
-    visualization.carbon_beta_chart(cbr["betas"], summary["kappa"], summary["kappa_se"])
-    visualization.long_short_chart(ls["series"])
-    visualization.pricing_gap_chart(pd.read_csv(C.TABLES / "pricing_gap.csv"))
-    report_tables.write_all()
 
-    print(json.dumps({k: v for k, v in summary.items() if k != "sensitivity"}, indent=2))
-    print("Done: results/tables and results/figures")
+def figures(cal, stage1_tab, test, market, summary, paths):
+    out = paths.figures
+    viz.price_fan(cal, out_dir=out)
+    viz.cvar_by_company(stage1_tab, out_dir=out)
+    viz.scenario_bars(stage1_tab, out_dir=out)
+    viz.pricing_test(test["d"], test["mis"], test["summary"]["theta"], out_dir=out)
+    viz.mispricing_chart(test["mis"], out_dir=out)
+    viz.theta_hist(test["boot"], test["thetas"], out_dir=out)
+    viz.carbon_beta_chart(market["cbr"]["betas"], summary["kappa"], summary["kappa_se"], out_dir=out)
+    viz.long_short_chart(market["ls"]["series"], out_dir=out)
+    viz.pricing_gap_chart(pd.read_csv(paths.tables / "pricing_gap.csv"), out_dir=out)
+    report_tables.write_all(paths)
+
+
+def main(quick=False):
+    size = QUICK if quick else FULL
+    paths = C.output_paths(quick)
+
+    log.info("0/5 Checking inputs ...")
+    report = inputs.check_files()
+    for note in report.notes:
+        log.info("    note: %s", note)
+    report.raise_if_errors()
+
+    log.info("1/5 Building the company table ...")
+    built = data_processing.assemble()
+    report = inputs.validate_companies(built.companies)
+    for note in report.notes:
+        log.info("    note: %s", note)
+    report.raise_if_errors()
+    paths.create()                                     # first write happens only after every check passed
+    data_processing.write(built, paths)
+    companies = built.companies
+    log.info("    %d companies, %s", len(companies), companies["sector"].value_counts().to_dict())
+    if quick:
+        log.info("    quick run: outputs go to %s", _shown(paths.tables.parent))
+
+    log.info("2/5 Stage 1: Monte Carlo of carbon costs ...")
+    stage1_tab, draws, cal = stage1(companies, size)
+    stage1_tab.to_csv(paths.tables / "stage1_exposure.csv", index=False)
+
+    log.info("3/5 Stage 2: pricing test and mispricing scores ...")
+    test = pricing_test(companies, stage1_tab, draws, cal, size, paths)
+    summary = dict(test["summary"])
+    log.info("    carbon-beta panel (weekly returns) ...")
+    market = market_tests(companies, stage1_tab, paths)
+    summary.update(market["summary"])
+    summary.update(data_checks(companies, paths, test["models"]))
+    summary.update(robustness(companies, stage1_tab, cal, market["cbr"]["panel"], size, paths))
+
+    log.info("4/5 Sensitivity runs ...")
+    summary.update(sensitivity(companies, stage1_tab, test["models"], cal, size, paths))
+    summary["run"] = {"quick": quick, "n_sims": size.sims, "n_propagation": size.propagation,
+                      "n_bootstrap": size.bootstrap, "seed": C.SEED}
+    (paths.tables / "summary.json").write_text(json.dumps(summary, indent=2))
+
+    log.info("5/5 Figures ...")
+    figures(cal, stage1_tab, test, market, summary, paths)
+
+    log.info(json.dumps({k: v for k, v in summary.items() if k != "sensitivity"}, indent=2))
+    log.info("Done: %s", _shown(paths.tables.parent) if quick else "results/tables, results/figures, paper/tables")
+
+
+def check_data() -> int:
+    report = inputs.check_all()
+    print(report.text())
+    print("OK: inputs ready for `make run`" if report.ok else "FAILED: fix the errors above before running")
+    return 0 if report.ok else 1
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--quick", action="store_true", help="fewer simulations for a fast check")
-    main(**vars(ap.parse_args()))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true", help="fewer simulations, outputs isolated in results/quick/")
+    ap.add_argument("--check-data", action="store_true", help="check inputs only, compute and write nothing")
+    args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    configure_warnings()
+    if args.check_data:
+        sys.exit(check_data())
+    try:
+        main(quick=args.quick)
+    except inputs.InputError as err:
+        log.error("%s", err)
+        sys.exit(2)
