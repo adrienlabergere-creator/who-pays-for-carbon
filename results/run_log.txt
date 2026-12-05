@@ -1,5 +1,5 @@
 1/5 Building the company table ...
-    37 companies, {'aviation': 10, 'shipping': 10, 'automotive': 9, 'cement': 8}
+    28 companies, {'aviation': 10, 'shipping': 10, 'cement': 8}
 2/5 Stage 1: Monte Carlo of carbon costs ...
     price sigma 0.353, 2025 mean 73.5 EUR/t, last 83.9 EUR/t (2026-12-04)
 3/5 Stage 2: pricing test and mispricing scores ...
@@ -30,35 +30,22 @@
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
   "price_curve_2030": 99.19,
-  "kappa": -0.24557355825464236,
-  "kappa_se": 0.09223934592857778,
-  "kappa_p_vs_1": 1.4869155254356714e-41,
-  "kappa_2018": -0.229231700406187,
-  "kappa_2018_se": 0.1171930202954644,
+  "kappa": -0.2284927343325224,
+  "kappa_se": 0.08979427039470474,
+  "kappa_p_vs_1": 1.3151725225046073e-42,
+  "kappa_2018": -0.2106925708662907,
+  "kappa_2018_se": 0.10744175756852087,
   "long_short": {
-    "ann_return": -0.05385492299286792,
-    "ann_vol": 0.102776199673858,
-    "sharpe": -0.5240018911359531,
-    "t_mean": -1.2794167420634501,
+    "ann_return": -0.0483317092339768,
+    "ann_vol": 0.11557221614686095,
+    "sharpe": -0.4181948814805135,
+    "t_mean": -1.0210755759898407,
     "weeks": 310,
-    "beta_eua": 0.04277789381261963,
-    "beta_eua_se": 0.018535553555106093,
-    "alpha_ann": -0.04374871171649237,
-    "alpha_t": -1.1016867685331213,
+    "beta_eua": 0.03664974100118992,
+    "beta_eua_se": 0.01787900404726406,
+    "alpha_ann": -0.029381746100319267,
+    "alpha_t": -0.715969421091515,
     "members": {
-      "automotive/high": [
-        "Mercedes-Benz",
-        "Renault",
-        "Stellantis",
-        "Volkswagen"
-      ],
-      "automotive/low": [
-        "BMW",
-        "Ford",
-        "Hyundai",
-        "Toyota",
-        "Volvo Cars"
-      ],
       "aviation/high": [
         "Air France-KLM",
         "Finnair",
@@ -103,16 +90,6 @@
   },
   "implied_pass_through": [
     {
-      "sector": "automotive",
-      "implied_pass_through": 1.529,
-      "se": 0.402,
-      "ci90_low": 0.867,
-      "ci90_high": 2.19,
-      "median_opp_to_mcap": 0.008,
-      "firms": 9,
-      "weeks": 310
-    },
-    {
       "sector": "aviation",
       "implied_pass_through": 0.902,
       "se": 0.018,
@@ -144,7 +121,6 @@
     }
   ],
   "pricing_gap_median": {
-    "automotive": 0.01,
     "aviation": 0.095,
     "cement": 0.247,
     "shipping": 0.022
@@ -205,20 +181,18 @@
   "tpi_robustness": {
     "theta": 1.0816930132030838,
     "theta_se": 0.9992865581566305,
-    "kappa": -0.23717130939369807,
-    "kappa_se": 0.0908356178905091,
+    "kappa": -0.21914985099397996,
+    "kappa_se": 0.08803493567778033,
     "firms_with_target": 13
   },
   "student_robustness": {
     "cvar_median_market": {
-      "automotive": 0.006,
       "aviation": 0.139,
       "cement": 0.143,
       "shipping": 0.015
     },
     "firms_p_stranded_over_half_high": 5,
     "implied_pass_through": {
-      "automotive": 1.502,
       "aviation": 0.904,
       "cement": 0.734,
       "shipping": 1.085

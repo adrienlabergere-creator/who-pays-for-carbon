@@ -7,7 +7,6 @@ Inputs (data/raw):
                                      per operator (extracted October 2026, complete)
   * bloomberg_export_2026-12-04.xlsx Bloomberg: forward EV/EBITDA, EV, net debt, consensus EBITDA and sales (snapshot),
                                      weekly total-return indices in EUR 2018-2026 for the 37 stocks, indices and EUAs
-  * auto_fleet_2025.csv              ICCT European Market Monitor 2025: fleet CO2, targets, market shares
   * icap-graph-price-data-*.csv      EU ETS allowance prices (ICAP Allowance Price Explorer)
 Mappings: data/mappings/universe.csv (the 37 companies, sector, HQ country) and
 data/mappings/operator_to_company.csv (registry operator -> listed group, with a confidence level).
@@ -182,17 +181,6 @@ def load_weekly() -> pd.DataFrame:
     return w
 
 
-def load_auto() -> pd.DataFrame:
-    a = pd.read_csv(C.RAW / "auto_fleet_2025.csv")
-    # BEV-equivalent share: published where available, otherwise backed out from fleet CO2 with an ICE reference
-    implied = 1 - a["co2_2025_adj"] / C.ICE_REFERENCE_G_KM
-    a["bev_share_2025"] = a["bev_share_2025"].fillna(implied)
-    a["ice_intensity"] = a["co2_2025_adj"] / (1 - a["bev_share_2025"])        # g/km of the non-BEV fleet
-    a["registrations"] = a["eu_market_share_2025"] * C.EU_CAR_REGISTRATIONS
-    a["target_2030"] = a["reference_target_2025_27"] * C.CAR_TARGET_2030 / C.CAR_TARGET_2025
-    return a
-
-
 def build() -> pd.DataFrame:
     C.PROCESSED.mkdir(parents=True, exist_ok=True)
     reg = load_registry()
@@ -209,9 +197,8 @@ def build() -> pd.DataFrame:
     df["net_debt_ebitda"] = df["net_debt_fwd_ebitda"]
     # forecast sales growth; where consensus has no second-year sales (Stolt-Nielsen), the sector median
     df["revenue_growth_fcst"] = df["growth_fwd"].fillna(df.groupby("sector")["growth_fwd"].transform("median"))
-    # Value base for the Climate VaR: Bloomberg enterprise value; for carmakers Bloomberg's EV is the industrial EV
-    # (net of the cash of the car business, near zero or negative), so the equity value is used instead.
-    df["value_base_eur"] = np.where(df["sector"] == "automotive", df["mcap_eur"], df["ev_bbg_eur"])
+    # Value base for the Climate VaR: Bloomberg enterprise value
+    df["value_base_eur"] = df["ev_bbg_eur"]
     df = df.merge(em.drop(columns="sector"), on="company", how="left")
     from . import uk_ets
     uk = uk_ets.load()
@@ -222,10 +209,8 @@ def build() -> pd.DataFrame:
     if len(t):
         df = df.merge(t, on="company", how="left")
         df["tpi_decline"] = df["company"].map(tpi.target_decline(t, df))
-    auto = load_auto()
-    df = df.merge(auto.drop(columns=["icct_group"]), on="company", how="left")
 
-    missing = df[(df["sector"] != "automotive") & df["e2025_t"].isna()]["company"].tolist()
+    missing = df[df["e2025_t"].isna()]["company"].tolist()
     if missing:
         raise ValueError(f"No registry emissions for {missing}")
     df.to_csv(C.PROCESSED / "companies.csv", index=False)

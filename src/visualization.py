@@ -11,7 +11,7 @@ from . import carbon_price as cp
 
 SECTOR_STYLE = {  # fixed categorical order, with a marker shape so identity is never colour alone
     "aviation": ("#257de0", "o"), "cement": ("#f47230", "s"),
-    "shipping": ("#00b894", "^"), "automotive": ("#6a4ce2", "D"),
+    "shipping": ("#00b894", "^"),
 }
 SCEN_COLORS = {"Low (50 EUR/t in 2030)": "#00b894", "Central (100 EUR/t in 2030)": "#257de0",
                "High (150 EUR/t in 2030)": "#f47230", "Market": "#666666"}
@@ -54,7 +54,7 @@ def price_fan(cal, n=5000):
 def cvar_by_company(stage1: pd.DataFrame, scenario="Market"):
     d = stage1[stage1["scenario"] == scenario].copy()
     d = d[d["company"] != "Jet2"]
-    order = ["aviation", "cement", "shipping", "automotive"]
+    order = [s for s in ["aviation", "cement", "shipping"] if s in set(d["sector"])]
     d["o"] = d["sector"].map({s: i for i, s in enumerate(order)})
     d = d.sort_values(["o", "cvar_p50"], ascending=[False, True])
     fig, ax = plt.subplots(figsize=(7.0, 4.6))
@@ -79,7 +79,7 @@ def scenario_bars(stage1: pd.DataFrame):
     d = stage1[stage1["company"] != "Jet2"]
     scen = list(C.PRICE_SCENARIOS)
     piv = d[d["scenario"].isin(scen)].groupby(["sector", "scenario"])["cvar_p50"].median().unstack()[scen]
-    piv = piv.loc[["aviation", "cement", "shipping", "automotive"]] * 100
+    piv = piv.loc[["aviation", "cement", "shipping"]] * 100
     fig, ax = plt.subplots(figsize=(3.45, 2.3))
     w = 0.26
     x = np.arange(len(piv))

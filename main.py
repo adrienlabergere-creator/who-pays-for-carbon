@@ -3,7 +3,7 @@
     python main.py            # full run (about 2-3 minutes)
     python main.py --quick    # fewer simulations, for a fast check
 
-Steps: (1) build the company table from the EU ETS registry, ICCT fleet data and market data;
+Steps: (1) build the company table from the EU and UK ETS registries and Bloomberg market data;
 (2) Stage 1 Monte Carlo of carbon costs and Climate VaR under four price scenarios;
 (3) Stage 2 pricing test and mispricing scores, with bootstrap and Monte Carlo propagation;
 (4) sensitivity runs; (5) tables in results/tables and figures in results/figures.
@@ -162,8 +162,7 @@ def main(quick=False):
 
     print("4/5 Sensitivity runs ...")
     sens = []
-    for label, kw in [("discount 6%", {"r": 0.06}), ("discount 10%", {"r": 0.10}),
-                      ("cars: Commission proposal", {"car_policy": "proposal"})]:
+    for label, kw in [("discount 6%", {"r": 0.06}), ("discount 10%", {"r": 0.10})]:
         s1, _, _ = exposure.run(companies, scenarios=["Market"], n=min(n_sims, 2000), **kw)
         dd = valuation.prepare(companies, s1)
         res = valuation.fit_models(dd)["B_climate_var"]
@@ -172,7 +171,7 @@ def main(quick=False):
                      **{f"median_cvar_{k}": v for k, v in med.items()}})
     base_med = stage1[(stage1["scenario"] == "Market") & (stage1["company"] != "Jet2")] \
         .groupby("sector")["cvar_p50"].median()
-    sens.insert(0, {"run": "baseline (8%, current car law)", "theta": theta_hat,
+    sens.insert(0, {"run": "baseline (8%)", "theta": theta_hat,
                     "p_value": models["B_climate_var"].pvalues["z"],
                     **{f"median_cvar_{k}": v for k, v in base_med.items()}})
     pd.DataFrame(sens).to_csv(C.TABLES / "sensitivity.csv", index=False)

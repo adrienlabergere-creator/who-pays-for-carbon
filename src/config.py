@@ -52,14 +52,6 @@ CBAM_FREE_ALLOC_FACTOR = {2025: 1.0, 2026: 0.975, 2027: 0.95, 2028: 0.90, 2029: 
 MARITIME_PHASE_IN = {2024: 0.40, 2025: 0.70}
 # Aviation: free allocation ends in 2026 (full auctioning); the 20 M SAF allowances are ignored.
 
-# Cars: fleet targets, Regulation (EU) 2019/631 as amended by 2023/851 (93.6 g/km 2025-29, 49.5 g/km 2030-34)
-CAR_TARGET_2025 = 93.6
-CAR_TARGET_2030 = 49.5
-CAR_PENALTY_EUR_PER_G = 95.0        # excess emissions premium per g/km per new car
-EU_CAR_REGISTRATIONS = 10.8e6       # EEA provisional 2025 (EU + NO + IS)
-EU_BEV_SHARE_2025 = 0.189           # EEA provisional 2025
-ICE_REFERENCE_G_KM = 125.0          # to back out a BEV-equivalent share where it is not published (Volvo Cars, Ford)
-
 # FuelEU Maritime, Regulation (EU) 2023/1805: GHG-intensity reduction of the energy used on board vs 2020
 FUELEU_TARGET = {2025: 0.02, 2030: 0.06, 2035: 0.145}     # applies until the next step
 FUELEU_BIO_SAVING = 0.80          # a drop-in biofuel cuts well-to-wake intensity by about 80%
@@ -108,8 +100,7 @@ PASS_THROUGH = {"aviation": (0.70, 1.00),           # point-to-point short-haul 
                 "shipping_container": (0.50, 1.00),  # explicit ETS surcharges
                 "shipping_tanker": (0.60, 1.00),     # time-charter clauses put the ETS cost on the charterer
                 "shipping_roro": (0.40, 0.90),       # ferries and car carriers: surcharges, more competition
-                "cement": (0.20, 0.40),
-                "automotive": (0.00, 0.50)}   # penalty mostly absorbed in margins / discounts on EVs
+                "cement": (0.20, 0.40)}
 
 NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
 # Stranded-asset indicator: a firm is "stranded" in a year when its net carbon cost exceeds this share of EBITDA
@@ -130,17 +121,8 @@ SHIPPING_SEGMENT = {"Maersk": "shipping_container", "Hapag-Lloyd": "shipping_con
                     "d'Amico International Shipping": "shipping_tanker", "TORM": "shipping_tanker",
                     "Odfjell": "shipping_tanker"}
 
-# Cars: EU battery-electric share in 2030 ~ Triangular; firms keep their 2025 gap to the market average.
-EU_BEV_SHARE_2030 = (0.35, 0.50, 0.70)
-# Cost of compliance per g/km and car as a share of the 95 EUR penalty (pooling credits are cheaper than fines).
-CAR_COMPLIANCE_PRICE_SHARE = (0.40, 1.00)
-# Car policy scenarios: current law (annual 2030 target) or the Dec. 2025 Commission proposal (2030-2032 averaging)
-CAR_POLICY = "current_law"
-
 # Companies excluded from the regression, with the reason
 EXCLUDE_FROM_REGRESSION = {
     "Jet2": "EV/EBITDA of 1.4 (forward): customer prepayments are counted as cash, so EV is not comparable",
 }
-# Carmakers stay in Stage 1 but not in the valuation regression: their EV/EBITDA mixes industrial EV with
-# captive-finance EBITDA (Bloomberg forward multiple of -0.5 for Volkswagen, 0.2 for Renault).
-EXCLUDE_SECTORS_FROM_REGRESSION = ["automotive"]
+EXCLUDE_SECTORS_FROM_REGRESSION = []

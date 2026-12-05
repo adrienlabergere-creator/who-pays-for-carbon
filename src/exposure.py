@@ -4,15 +4,10 @@ For ETS sectors (aviation, shipping, cement), year t in 2026-2035:
     net cost_t = E_2025 * (1 - d)^(t-2025) * paid_share_t * P_t * (1 - pass_through)
   E_2025 = verified EU ETS emissions (registry), d = emission decline rate, P_t = EUA price path,
   paid_share_t = 1 for aviation and shipping, 1 - free_alloc_ratio * CBAM factor_t for cement.
-For cars, 2030-2034 (no cost before: pools are on track for 2025-2027 according to the ICCT monitor):
-    net cost_t = max(0, CO2_t - target_2030) * 95 EUR * compliance price share * registrations * (1 - pass_through)
-  CO2_t = ICE intensity * (1 - BEV share_t), BEV share follows the EU market from the firm's 2025 position.
-
 Shipping also pays for FuelEU Maritime compliance (biofuel blending to meet the GHG-intensity target); airlines pay
 the SAF premium of ReFuelEU Aviation and the UK SAF mandate; UK ETS emissions (aviation, UK cement plants) are
 priced at the UKA price.
-Climate VaR = present value of net costs (with a terminal value after 2035 for ETS sectors) / enterprise value
-(equity value for carmakers, whose industrial EV is near zero).
+Climate VaR = present value of net costs (2026-2035 plus a terminal value) / enterprise value.
 """
 import numpy as np
 import pandas as pd
@@ -97,37 +92,8 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE):
     return net, gross, pv(net), pv(gross), pv(allowance_net), pv(other_net), pv(allowance), pv(opportunity)
 
 
-def simulate_car_firm(row, years, n, rng, policy=C.CAR_POLICY, r=C.DISCOUNT_RATE):
-    b30_eu = rng.triangular(*C.EU_BEV_SHARE_2030, n)
-    step = (b30_eu - C.EU_BEV_SHARE_2025) / (C.KEY_YEAR - C.BASE_YEAR)        # market pace, pp per year
-    gross = np.zeros((n, len(years)))
-    compliance_price = C.CAR_PENALTY_EUR_PER_G * rng.uniform(*C.CAR_COMPLIANCE_PRICE_SHARE, n)
-    gaps = {}
-    for j, y in enumerate(years):
-        if y < C.KEY_YEAR or y > C.KEY_YEAR + 4:          # 2030-2034 target period only
-            continue
-        b = np.clip(row["bev_share_2025"] + step * (y - C.BASE_YEAR), 0, 0.98)
-        co2 = row["ice_intensity"] * (1 - b)
-        gaps[y] = np.maximum(co2 - row["target_2030"], 0.0) if policy == "current_law" else co2 - row["target_2030"]
-    for j, y in enumerate(years):
-        if y not in gaps:
-            continue
-        if policy == "current_law":
-            g = gaps[y]
-        else:  # Commission proposal: compliance on the 2030-2032 average, so early shortfalls can be offset
-            window = [k for k in (2030, 2031, 2032) if k in gaps] if y <= 2032 else [y]
-            g = np.maximum(np.mean([gaps[k] for k in window], axis=0), 0.0)
-        gross[:, j] = g * compliance_price * row["registrations"]
-    pt = rng.uniform(*C.PASS_THROUGH["automotive"], n)[:, None]
-    net = gross * (1 - pt)
-    disc = _discount(years, r)
-    pv_net = (net * disc[None, :]).sum(axis=1)
-    pv_gross = (gross * disc[None, :]).sum(axis=1)
-    return net, gross, pv_net, pv_gross, pv_net, np.zeros(n), pv_gross, pv_gross
-
-
 def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DISCOUNT_RATE,
-        car_policy=C.CAR_POLICY, keep_draws_for="Market"):
+        keep_draws_for="Market"):
     """Returns (summary table, draws) where draws[company] holds the Climate VaR and cost/EBITDA draws of the
     scenario `keep_draws_for` (used by Stage 2 to propagate the uncertainty)."""
     cal = cp.calibrate()
@@ -138,10 +104,7 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
         years, prices = cp.simulate_paths(s, n, rng, cal)
         k = list(years).index(C.KEY_YEAR)
         for _, row in companies.iterrows():
-            if row["sector"] == "automotive":
-                out = simulate_car_firm(row, years, n, rng, policy=car_policy, r=r)
-            else:
-                out = simulate_ets_firm(row, years, prices, rng, r=r)
+            out = simulate_ets_firm(row, years, prices, rng, r=r)
             net, gross, pv, pv_gross, pv_allow, pv_other, pv_paid, pv_opp = out
             ratio = net[:, k] / row["ebitda_eur"]
             # stranded-asset indicator: first year the median path of net cost / EBITDA crosses the threshold,
@@ -151,10 +114,9 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
             cross = np.where(med_path > C.STRANDED_THRESHOLD)[0]
             stranded_year = int(years[cross[0]]) if len(cross) else np.nan
             p_stranded = float((path > C.STRANDED_THRESHOLD).any(axis=1).mean())
-            # credit exposure: pro-forma leverage in 2030 after the net carbon cost (not for carmakers, whose
-            # consolidated net debt includes captive finance)
+            # credit exposure: pro-forma leverage in 2030 after the net carbon cost
             nd = row.get("net_debt_ebitda", np.nan) * row["ebitda_eur"]
-            if row["sector"] != "automotive" and pd.notna(nd):
+            if pd.notna(nd):
                 denom = row["ebitda_eur"] - net[:, k]
                 lev = np.where(denom > 0, nd / np.where(denom > 0, denom, 1.0), np.inf)
                 lev_now = float(row["net_debt_ebitda"])
@@ -165,7 +127,7 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
                 lev_p50 = p_breach = lev_now = np.nan
             cvar = pv / row["value_base_eur"]
             # predicted equity elasticity to the carbon price: only the allowance part moves with the EUA price
-            # (SAF and FuelEU premia do not); for carmakers the whole penalty is counted, as before
+            # (SAF and FuelEU premia do not)
             equity_hit = pv_allow / row["mcap_eur"]
             q = lambda x, p: float(np.percentile(x, p))
             rows.append({

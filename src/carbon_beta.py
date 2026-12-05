@@ -109,7 +109,7 @@ def long_short(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> dict:
     legs = p.groupby(["date", "sector", "leg"])["r"].mean().unstack("leg")
     spread = (legs["high"] - legs["low"]).groupby("date").mean().rename("hml")
     f = p.groupby("date")[[c for c in ["rm", "reua", "brent", "ttf_gas"] if c in p]].mean()
-    f["rm"] = p[p["sector"] != "automotive"].groupby("date")["rm"].mean()      # pan-sample market factor
+    f["rm"] = p.groupby("date")["rm"].mean()      # pan-sample market factor
     d = f.join(spread).dropna()
     rhs = ["rm", "reua"] + (["brent", "ttf_gas"] if energy and "brent" in d else [])
     res = sm.OLS(d["hml"], sm.add_constant(d[rhs])).fit(cov_type="HAC", cov_kwds={"maxlags": 4})

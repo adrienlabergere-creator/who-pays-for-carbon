@@ -18,7 +18,7 @@ import statsmodels.formula.api as smf
 from . import config as cfg
 
 CONTROLS = "C(sector, Treatment('aviation')) + lev + growth + europe_hq"
-# note: with carmakers out, the three sectors are aviation, cement and shipping
+# the three sectors are aviation, cement and shipping
 
 
 def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market", multiple="ev_ebitda",
