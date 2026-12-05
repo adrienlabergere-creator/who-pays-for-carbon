@@ -87,6 +87,20 @@ def kappa_table(k: pd.DataFrame):
     (OUT / "kappa_rows.tex").write_text("\n".join(rows))
 
 
+def pass_through_table(ipt: pd.DataFrame, gap: pd.DataFrame):
+    """Market-implied pass-through by sector, against the literature range we assume, and the median pricing gap."""
+    lit = {"aviation": "0.7--1 / 0.5--0.9", "cement": "0.2--0.4", "shipping": "0.4--1",
+           "automotive": "0--0.5"}
+    lab = {"aviation": "Aviation (P2P / network)", "cement": "Cement", "shipping": "Shipping",
+           "automotive": "Cars"}
+    med = gap.groupby("sector")["pricing_gap"].median()
+    rows = []
+    for _, r in ipt.set_index("sector").loc[["aviation", "cement", "shipping", "automotive"]].reset_index().iterrows():
+        rows.append(f"{lab[r['sector']]} & {lit[r['sector']]} & {r['implied_pass_through']:.2f} & "
+                    f"[{r['ci90_low']:.2f}, {r['ci90_high']:.2f}] & {_pct(med[r['sector']])} \\\\")
+    (OUT / "pass_through_rows.tex").write_text("\n".join(rows))
+
+
 def write_all():
     stage1 = pd.read_csv(C.TABLES / "stage1_exposure.csv")
     mis = pd.read_csv(C.TABLES / "mispricing.csv")
@@ -95,3 +109,4 @@ def write_all():
     regression_table(reg)
     sensitivity_table(pd.read_csv(C.TABLES / "sensitivity.csv"))
     kappa_table(pd.read_csv(C.TABLES / "carbon_beta_kappa.csv"))
+    pass_through_table(pd.read_csv(C.TABLES / "implied_pass_through.csv"), pd.read_csv(C.TABLES / "pricing_gap.csv"))

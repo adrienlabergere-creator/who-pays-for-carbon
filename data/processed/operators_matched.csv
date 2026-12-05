@@ -63,7 +63,6 @@ CEMEX,cement,high,ES,"Cemex España Operaciones, S.L.U.- Lloseta","Cemex España
 CRH,cement,medium,PL,Cement Ożarów S.A. - Zakład Cementownia Ożarów,CEMENT OŻARÓW S.A. -Zakład Cementownia Ożarów,29,1621382.0,1575057.0,1546377.0
 CRH,cement,medium,IE,Operator Account,Irish Cement Limited (Platin Works),29,853150.0,903632.0,775697.0
 CRH,cement,medium,RO,Operator Account,ROMCIM SA-Punct de lucru Hoghiz,29,887398.0,775846.0,739289.0
-CRH,cement,medium,DE,101 - Anlagenkonto,Zementwerk Karsdorf,29,822765.0,757120.0,743110.0
 CRH,cement,medium,RO,Operator Account,ROMCIM SA-Punct de lucru Medgidia,29,863082.0,575006.0,781003.0
 CRH,cement,medium,FR,EQIOM LUMBRES,EQIOM Usine de Lumbres,29,366575.0,419243.0,284548.0
 CRH,cement,medium,DE,103 - Anlagenkonto,Zementwerk Wössingen,29,257863.0,375181.0,285836.0
@@ -73,7 +72,6 @@ CRH,cement,medium,FI,Parainen:FI54,Paraisten sementtitehdas,6,231438.0,320912.0,
 CRH,cement,medium,FR,EQIOM HEMING,EQIOM Usine d'Heming,29,424020.0,301980.0,402427.0
 CRH,cement,medium,FI,Lappeenranta:FI53,Lappeenrannan sementtitehdas,6,249215.0,278269.0,288934.0
 CRH,cement,medium,FR,EQIOM ROCHEFORT,EQIOM Usine de Rochefort,29,175257.0,196690.0,170205.0
-CRH,cement,medium,DE,111 - Anlagenkonto,"OPTERRA Karsdorf GmbH, Werk Sötenich",29,,,
 CRH,cement,medium,PL,Grupa Ożarów S.A. Zakład Cementownia Rejowiec,Grupa Ożarów S.A. Zakład Cementownia Rejowiec,29,,,
 Cementir,cement,high,DK,AalborgPortland,Aalborg Portland A/S,29,1436067.0,1380213.0,1290874.0
 Heidelberg Materials,cement,high,PL,Górażdże Cement S. A.,GÓRAŻDŻE CEMENT SPÓŁKA AKCYJNA,29,2507633.0,2259319.0,2372078.0
@@ -167,8 +165,9 @@ Titan,cement,high,GR,TITANELEFS,ΕΡΓΟΣΤΑΣΙΟ ΕΛΕΥΣΙΝΑΣ,29,,,
 Vicat,cement,high,FR,VICAT-MONTALIEU,VICAT Usine de Montalieu,29,621984.0,678993.0,683071.0
 Vicat,cement,high,FR,VICAT-PEILLE,CIMENTERIE VICAT - Grave de Peille,29,398534.0,368008.0,345161.0
 Vicat,cement,high,FR,VICAT-XEUILLEY,VICAT Usine de Xeuilley,29,287876.0,284767.0,276859.0
+Vicat,cement,high,FR,VICAT-CRECHY,VICAT - usine de créchy,30,185822.0,155171.0,181214.0
+Vicat,cement,high,FR,VICAT-ST EGREVE,VICAT - St Egrève,30,126619.0,128643.0,111853.0
 Vicat,cement,high,FR,VICAT - LA PERELLE,LA PERELLE,29,23541.0,25022.0,17687.0
-Vicat,cement,high,FR,VICAT-VIZILLE,VICAT- PAPETERIE VIZILLE,29,898.0,1036.0,4635.0
 DFDS,shipping,high,DK,DFDS A/S,DFDS A/S,50,771112.0,684429.0,
 DFDS,shipping,high,FR,DFDS DENIZCILIK VE TASIMACILIK,DFDS DENIZCILIK VE TASIMACILIK ANONIM SIRKETI,50,356446.0,361695.0,
 DFDS,shipping,high,LT,AB DFDS SEAWAYS,AB DFDS SEAWAYS,50,253798.0,249662.0,

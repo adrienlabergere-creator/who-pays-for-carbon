@@ -67,6 +67,29 @@ FUELEU_BIO_SAVING = 0.80          # a drop-in biofuel cuts well-to-wake intensit
 FUELEU_PREMIUM_EUR_T = (300.0, 800.0)   # extra cost of biofuel per tonne of fuel equivalent, Uniform
 CO2_PER_T_FUEL = 3.15             # tCO2 per tonne of marine fuel (VLSFO/MGO emission factor)
 
+# ReFuelEU Aviation, Regulation (EU) 2023/2405: minimum SAF share of fuel supplied at EU airports, and its synthetic
+# (e-fuel) sub-mandate. Applied to the fuel behind each airline's EU ETS emissions (a lower bound: the mandate also
+# covers fuel for flights leaving the EU). SAF is zero-rated in the ETS, so the blended share saves allowances.
+SAF_SHARE = {2025: 0.02, 2030: 0.06, 2032: 0.06, 2035: 0.20}               # step function, as FUELEU_TARGET
+SAF_SYNTH_SHARE = {2025: 0.0, 2030: 0.012, 2032: 0.02, 2035: 0.05}
+# UK SAF Mandate (2% in 2025 rising linearly to 10% in 2030 and 15% in 2035), applied to UK ETS fuel
+UK_SAF_SHARE = {2025: 0.02, 2030: 0.10, 2035: 0.15}
+# Premium over fossil jet fuel, EUR per tonne of SAF, Uniform. EASA reference prices 2025: aviation biofuel 1,925 vs
+# jet 640 EUR/t (premium ~1,285); Platts premium 1,100-1,800 USD/t in 2026. eSAF: EASA reference 7,695 EUR/t in
+# 2024 (a premium near 7,000), expected to fall with scale; the range assumes a premium of 2,000-5,000 EUR/t over
+# 2030-2035.
+SAF_BIO_PREMIUM_EUR_T = (800.0, 1600.0)
+SAF_SYNTH_PREMIUM_EUR_T = (2000.0, 5000.0)
+CO2_PER_T_JET = 3.16              # tCO2 per tonne of jet fuel (ETS emission factor)
+
+# UK ETS. Price: EUA path times the UKA/EUA ratio. 2026 ratio from the UK ETS Authority 2027 carbon price
+# (GBP 59.69, the average 2027 UKA December future over the year to Nov 2026 = 71.6 EUR) / EUA Dec-27 (88.54).
+# EU-UK linking talks: the ratio converges to Uniform(0.81, 1.0) by 2029 (1.0 = linked markets).
+UKA_EUA_RATIO_2026 = 59.69 / 0.8340 / 88.54
+UKA_EUA_RATIO_2029 = (UKA_EUA_RATIO_2026, 1.0)
+# UK free allocation: aviation assumed zero from 2026 as in the EU; CBAM sectors (cement) phased out from 2027 and
+# aligned with the EU trajectory from 2028 (UK-EU CBAM accord), so the EU CBAM factor is reused.
+
 # ---------------------------------------------------------------- uncertain inputs (Monte Carlo distributions)
 # Triangular (low, mode, high) for the annual decline of regulated emissions, by sector. Judgement calls anchored on
 # 2021-2025 registry trends: cement -7%/yr over 2021-25 (demand-driven), aviation +2.5%/yr after COVID,
@@ -76,12 +99,24 @@ EMISSION_DECLINE = {"aviation": (-0.01, 0.01, 0.03),
                     "cement": (0.01, 0.025, 0.05)}
 
 # Uniform (low, high) share of the carbon cost passed on to customers. Justification in the paper (section 3.3).
-PASS_THROUGH = {"aviation": (0.30, 0.80),     # partial: low-cost competition, non-EU hubs
+# Pass-through applies to the opportunity cost of ALL emissions (free allowances included), as in the empirical
+# literature: firms price the marginal allowance at the market price whether it was bought or received for free.
+# Aviation: Santonja, Teixido & Zaklan (2023) estimate ~100% on ETS routes; network carriers compete with non-EU hubs
+# on connecting traffic (CE Delft 2026: up to 85% of an extended ETS cost absorbed on long-haul) -> lower range.
+# Cement: 20-40% (CE Delft & Oeko-Institut 2015, ex-post study for the Commission).
+PASS_THROUGH = {"aviation": (0.70, 1.00),           # point-to-point short-haul carriers
+                "aviation_network": (0.50, 0.90),   # hub carriers: Lufthansa, AF-KLM, IAG, Finnair
                 "shipping_container": (0.50, 1.00),  # explicit ETS surcharges
                 "shipping_tanker": (0.60, 1.00),     # time-charter clauses put the ETS cost on the charterer
                 "shipping_roro": (0.40, 0.90),       # ferries and car carriers: surcharges, more competition
-                "cement": (0.20, 0.70),       # CBAM protects margins from 2026 but exports are exposed
+                "cement": (0.20, 0.40),
                 "automotive": (0.00, 0.50)}   # penalty mostly absorbed in margins / discounts on EVs
+
+NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
+PRICE_SHOCKS = "student"          # "student" (fat tails, main) or "normal"
+# Firm-specific decline from TPI targets (robustness): intensity CAGR 2025-2030 targeted, minus activity growth
+TPI_DECLINE = False              # set by main.py for the robustness run
+ACTIVITY_GROWTH = {"aviation": 0.03, "shipping": 0.02, "cement": 0.0}
 
 SHIPPING_SEGMENT = {"Maersk": "shipping_container", "Hapag-Lloyd": "shipping_container", "ZIM": "shipping_container",
                     "Wallenius Wilhelmsen": "shipping_roro", "Hoegh Autoliners": "shipping_roro",

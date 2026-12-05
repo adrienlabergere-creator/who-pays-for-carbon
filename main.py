@@ -91,6 +91,42 @@ def main(quick=False):
     summary["kappa_p_vs_1"] = float(pooled.t_test("x = 1").pvalue)
     summary["kappa_2018"] = float(cbr_long["pooled"].params["x"])
     summary["kappa_2018_se"] = float(cbr_long["pooled"].bse["x"])
+    ls = carbon_beta.long_short(cbr["panel"], stage1)
+    ls["series"].to_csv(C.TABLES / "long_short_weekly.csv")
+    m = ls["model"]
+    summary["long_short"] = {"ann_return": float(ls["ann_return"]), "ann_vol": float(ls["ann_vol"]),
+                             "sharpe": float(ls["sharpe"]), "t_mean": float(ls["t_mean"]), "weeks": ls["weeks"],
+                             "beta_eua": float(m.params["reua"]), "beta_eua_se": float(m.bse["reua"]),
+                             "alpha_ann": float(m.params["const"] * 52), "alpha_t": float(m.tvalues["const"]),
+                             "members": {f"{s}/{l}": list(v) for (s, l), v in ls["members"].items()}}
+    ipt = carbon_beta.implied_pass_through(cbr["panel"], stage1)
+    ipt.to_csv(C.TABLES / "implied_pass_through.csv", index=False)
+    summary["implied_pass_through"] = ipt.round(3).to_dict(orient="records")
+    # pricing gap: value the market adds back relative to the literature's pass-through
+    #   gap_i = (pi_implied_sector - pi_assumed_i) x PV_opp_i / MarketCap_i   (> 0: shares price more pass-through)
+    s1m = stage1[stage1["scenario"] == "Market"].set_index("company")
+    pt_mid = {c: float(np.mean(exposure._pass_through_range(r))) for c, r in companies.set_index("company")
+              .assign(company=lambda x: x.index).iterrows()}
+    ipt_s = ipt.set_index("sector")
+    gap = pd.DataFrame({"sector": s1m["sector"], "pass_through_assumed": pd.Series(pt_mid),
+                        "pass_through_implied": s1m["sector"].map(ipt_s["implied_pass_through"]),
+                        "se_implied": s1m["sector"].map(ipt_s["se"]),
+                        "opp_to_mcap": s1m["pv_opp_meur_p50"] / s1m["mcap_meur"]})
+    gap["pricing_gap"] = (gap["pass_through_implied"] - gap["pass_through_assumed"]) * gap["opp_to_mcap"]
+    gap["pricing_gap_ci90_low"] = gap["pricing_gap"] - 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
+    gap["pricing_gap_ci90_high"] = gap["pricing_gap"] + 1.645 * gap["se_implied"] * gap["opp_to_mcap"]
+    gap.reset_index(names="company").to_csv(C.TABLES / "pricing_gap.csv", index=False)
+    summary["pricing_gap_median"] = gap.groupby("sector")["pricing_gap"].median().round(3).to_dict()
+    from src import carbon_price, validation
+    bt = carbon_price.backtest()
+    summary["price_backtest"] = bt
+    val = validation.cement_check(companies)
+    val.to_csv(C.TABLES / "cement_climate_trace_check.csv", index=False)
+    summary["cement_trace_ratio"] = val.set_index("company")["ratio_registry_to_trace"].round(3).to_dict()
+    uk = companies[["company", "sector", "e2025_t", "uk_e2025_t"]].dropna(subset=["uk_e2025_t"])
+    summary["uk_ets_share_of_emissions"] = (uk.set_index("company")["uk_e2025_t"]
+                                            / (uk.set_index("company")["uk_e2025_t"]
+                                               + uk.set_index("company")["e2025_t"])).round(3).to_dict()
     summary["theta_by_sector"] = {k.split("[")[1].rstrip("]"): [float(models["D_by_sector"].params[k]),
                                                                  float(models["D_by_sector"].bse[k])]
                                   for k in models["D_by_sector"].params.index if k.startswith("z:")}
@@ -99,6 +135,20 @@ def main(quick=False):
                               growth_col="revenue_growth_fcst_3y")
     r_ttm = valuation.fit_models(d_ttm)["B_climate_var"]
     summary["theta_trailing_multiple"] = [float(r_ttm.params["z"]), float(r_ttm.bse["z"]), int(r_ttm.nobs)]
+
+    # TPI: achieved vs targeted intensity change, and a robustness run where firms meet their published targets
+    tpi_cols = [c for c in companies if c.startswith("tpi_")]
+    if tpi_cols:
+        companies[["company", "sector"] + tpi_cols].to_csv(C.TABLES / "tpi_targets.csv", index=False)
+        C.TPI_DECLINE = True
+        s1_tpi, _, _ = exposure.run(companies, scenarios=["Market"], n=min(n_sims, 2000))
+        C.TPI_DECLINE = False
+        r_tpi = valuation.fit_models(valuation.prepare(companies, s1_tpi))["B_climate_var"]
+        k_tpi = carbon_beta.pooled_test(cbr["panel"], -s1_tpi.set_index("company")["equity_elasticity_p50"],
+                                        energy=True)
+        summary["tpi_robustness"] = {"theta": float(r_tpi.params["z"]), "theta_se": float(r_tpi.bse["z"]),
+                                     "kappa": float(k_tpi.params["x"]), "kappa_se": float(k_tpi.bse["x"]),
+                                     "firms_with_target": int(companies["tpi_decline"].notna().sum())}
 
     print("4/5 Sensitivity runs ...")
     sens = []
@@ -127,6 +177,8 @@ def main(quick=False):
     visualization.mispricing_chart(mis)
     visualization.theta_hist(boot, thetas)
     visualization.carbon_beta_chart(cbr["betas"], summary["kappa"], summary["kappa_se"])
+    visualization.long_short_chart(ls["series"])
+    visualization.pricing_gap_chart(pd.read_csv(C.TABLES / "pricing_gap.csv"))
     report_tables.write_all()
 
     print(json.dumps({k: v for k, v in summary.items() if k != "sensitivity"}, indent=2))

@@ -37,7 +37,11 @@ def calibrate():
     eua = weekly_eua()
     sigma = np.log(eua).diff(52).dropna().std(ddof=1)        # overlapping 52-week log changes
     sigma_weekly_scaled = np.log(eua).diff().dropna().std(ddof=1) * np.sqrt(52)
-    return {"annual": annual, "sigma": sigma, "sigma_annual_changes": sigma_annual_changes,
+    # fat tails: Student-t fitted (location 0) to the same 52-week log changes; the normal model under-covered
+    # extreme moves in the back-test (2022 spike and crash)
+    from scipy.stats import t as student
+    t_df, _, t_scale = student.fit(np.log(eua).diff(52).dropna().to_numpy(), floc=0)
+    return {"t_df": float(max(t_df, 2.5)), "t_scale": float(t_scale),"annual": annual, "sigma": sigma, "sigma_annual_changes": sigma_annual_changes,
             "sigma_weekly_scaled": sigma_weekly_scaled, "n_52w": int(np.log(eua).diff(52).notna().sum()),
             "p_base": annual.loc[C.BASE_YEAR], "p_last": float(eua.iloc[-1]), "last_date": eua.index[-1],
             "eua_weekly": eua}
@@ -66,10 +70,38 @@ def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict) -
     # random walk in logs: the variance grows with the time to each December (1 month for Dec 2026)
     horizon = (years - C.FIRST_YEAR) + 1 / 12
     step_var = np.diff(np.concatenate([[0.0], horizon]))
-    shocks = (rng.normal(0.0, 1.0, size=(n, len(years))) * np.sqrt(step_var)[None, :] * cal["sigma"]).cumsum(axis=1)
+    if C.PRICE_SHOCKS == "student":
+        z = rng.standard_t(cal["t_df"], size=(n, len(years))) * cal["t_scale"]
+    else:
+        z = rng.normal(0.0, 1.0, size=(n, len(years))) * cal["sigma"]
+    shocks = (z * np.sqrt(step_var)[None, :]).cumsum(axis=1)
     # mean-zero in logs means the median path follows the centre
     return years, centre[None, :] * np.exp(shocks)
 
 
 def scenario_names():
     return ["Market"] + list(C.PRICE_SCENARIOS)
+
+
+def backtest(min_weeks=104, horizon=52, level=0.90):
+    """Out-of-sample check of the price model (Lab 5 back-test on weekly data): at each week t, the model predicts
+    a log-normal 52-week-ahead distribution centred on the current price with the volatility estimated on data up to
+    t only. Returns the share of realised prices inside the central 90% interval and inside the 50% interval."""
+    from scipy.stats import norm, t as student
+    lp = np.log(weekly_eua())
+    hits = {"normal": ([], []), "student": ([], [])}
+    for t in range(min_weeks, len(lp) - horizon):
+        past = lp.iloc[: t + 1].diff(52).dropna().to_numpy()
+        x = lp.iloc[t + horizon] - lp.iloc[t]
+        sig = past.std(ddof=1)
+        hits["normal"][0].append(abs(x) <= norm.ppf(0.5 + level / 2) * sig)
+        hits["normal"][1].append(abs(x) <= norm.ppf(0.75) * sig)
+        df, _, sc = student.fit(past, floc=0)
+        df = max(df, 2.5)
+        hits["student"][0].append(abs(x) <= student.ppf(0.5 + level / 2, df) * sc)
+        hits["student"][1].append(abs(x) <= student.ppf(0.75, df) * sc)
+    out = {"n": len(hits["normal"][0]), "first_forecast": lp.index[min_weeks].date().isoformat()}
+    for k, (h90, h50) in hits.items():
+        out[f"coverage90_{k}"] = float(np.mean(h90))
+        out[f"coverage50_{k}"] = float(np.mean(h50))
+    return out

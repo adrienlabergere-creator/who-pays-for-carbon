@@ -95,3 +95,55 @@ def run(companies: pd.DataFrame, stage1: pd.DataFrame, start=START, energy=False
     cs, _ = cross_section(betas, predicted)
     return {"panel": panel, "betas": betas, "pooled": pooled, "pooled_sector": pooled_sector,
             "cross_section": cs, "sector_portfolios": sector_portfolios(panel)}
+
+
+def long_short(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> dict:
+    """Sector-neutral 'high minus low exposure' portfolio. In each sector, equal-weighted long the firms with a
+    Climate VaR above the sector median and short those below; the four sector spreads are averaged each week.
+    If markets priced carbon, this portfolio would load negatively on the EUA price (it is short carbon risk
+    by construction in value terms: long the firms that lose most when the price rises)."""
+    s1 = stage1[stage1["scenario"] == "Market"].set_index("company")["cvar_p50"]
+    p = panel.assign(cvar=panel["company"].map(s1)).dropna(subset=["cvar"])
+    med = p.groupby("sector")["cvar"].transform(lambda x: x.median())
+    p["leg"] = np.where(p["cvar"] > med, "high", "low")
+    legs = p.groupby(["date", "sector", "leg"])["r"].mean().unstack("leg")
+    spread = (legs["high"] - legs["low"]).groupby("date").mean().rename("hml")
+    f = p.groupby("date")[[c for c in ["rm", "reua", "brent", "ttf_gas"] if c in p]].mean()
+    f["rm"] = p[p["sector"] != "automotive"].groupby("date")["rm"].mean()      # pan-sample market factor
+    d = f.join(spread).dropna()
+    rhs = ["rm", "reua"] + (["brent", "ttf_gas"] if energy and "brent" in d else [])
+    res = sm.OLS(d["hml"], sm.add_constant(d[rhs])).fit(cov_type="HAC", cov_kwds={"maxlags": 4})
+    ann = d["hml"].mean() * 52
+    vol = d["hml"].std(ddof=1) * np.sqrt(52)
+    members = p.groupby(["sector", "leg"])["company"].unique().apply(sorted)
+    return {"series": d, "model": res, "ann_return": ann, "ann_vol": vol, "sharpe": ann / vol,
+            "t_mean": d["hml"].mean() / (d["hml"].std(ddof=1) / np.sqrt(len(d))), "weeks": len(d),
+            "members": members}
+
+
+def implied_pass_through(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> pd.DataFrame:
+    """Market-implied pass-through by sector. Under full pricing a 1% rise in the EUA price changes firm i's equity
+    by  -(PV_paid_i - pi * PV_opp_i) / MarketCap_i  %, where PV_paid is the allowances it must buy and PV_opp the
+    value of all the allowances it uses (customers pay pi of that). Imposing full pricing of the paid part gives a
+    linear regression:
+        r_it + (PV_paid_i / MC_i) r_EUA,t = a_i + b_i r_mt [+ energy] + pi * (PV_opp_i / MC_i) r_EUA,t + e_it
+    so pi is the pass-through that the market behaves as if it expected (s.e. clustered by week).
+    pi = 1: customers bear the whole carbon cost; pi > 1: shares gain more than pass-through alone explains."""
+    s1 = stage1[stage1["scenario"] == "Market"].set_index("company")
+    extra = " + C(company):brent + C(company):ttf_gas" if energy and "brent" in panel else ""
+    rows = []
+    for sector, g in panel.groupby("sector"):
+        g = g[g["company"].isin(s1.index)].copy()
+        paid = g["company"].map(s1["pv_paid_meur_p50"] / s1["mcap_meur"])
+        opp = g["company"].map(s1["pv_opp_meur_p50"] / s1["mcap_meur"])
+        g["y"] = g["r"] + paid * g["reua"]
+        g["xo"] = opp * g["reua"]
+        res = smf.ols(f"y ~ C(company) + C(company):rm{extra} + xo", g).fit(
+            cov_type="cluster", cov_kwds={"groups": pd.factorize(g["date"])[0]})
+        rows.append({"sector": sector, "implied_pass_through": res.params["xo"], "se": res.bse["xo"],
+                     "ci90_low": res.params["xo"] - 1.645 * res.bse["xo"],
+                     "ci90_high": res.params["xo"] + 1.645 * res.bse["xo"],
+                     "median_opp_to_mcap": float((s1.loc[s1["sector"] == sector, "pv_opp_meur_p50"]
+                                                  / s1.loc[s1["sector"] == sector, "mcap_meur"]).median()),
+                     "firms": g["company"].nunique(), "weeks": g["date"].nunique()})
+    return pd.DataFrame(rows)

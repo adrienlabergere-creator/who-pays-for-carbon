@@ -1,10 +1,11 @@
-# Climate Exposure & Mispricing Score for European hard-to-abate sectors
+# Who pays for carbon? Climate exposure and market-implied pass-through in European hard-to-abate sectors
 
 Semester project for *Research and Emerging Topics in Data Science: Climate Risks* (AIDAMS, CentraleSupélec / ESSEC, Fall 2026).
 Team: Oscar Moulet, Adrien Labergere, Lucas Magret Delord, Louis Bettelli. Role: **Climate Risk Analyst (finance / quant)**.
 
-> **Research question.** Does the market correctly price carbon-transition risk across sectors, and can we build a
-> quantitative mispricing score, with uncertainty estimated by Monte Carlo simulation, to measure it?
+> **Research question.** Does the market price carbon-transition risk across sectors, and where does it not? The key
+> quantity is the pass-through: the share of the carbon cost that firms recover from customers. We measure each firm's
+> exposure by Monte Carlo and infer from weekly returns the pass-through that the market prices.
 
 Universe: 37 listed companies in aviation (10), shipping (10), cement (8) and cars (9).
 
@@ -25,15 +26,16 @@ paper are reproduced exactly.
 
 | Step | Module | What it does |
 |---|---|---|
-| 1 | `src/data_processing.py` | Reads the EU ETS Union Registry files, recovers complete 2025 emissions, maps registry accounts to listed groups (`data/mappings/operator_to_company.csv`), joins market data (converted to EUR) and ICCT car-fleet data. Writes `data/processed/companies.csv` and the audit trail `operators_matched.csv`. |
-| 2 | `src/carbon_price.py` | EUA price history, volatility (overlapping 52-week changes of the EUA future, weekly Bloomberg data) and simulated price paths for 4 scenarios: Market (centred on the ICE EUA futures curve) and 50 / 100 / 150 EUR/t in 2030. |
-| 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws per scenario) of each firm's net carbon cost 2026-2035: emissions decline, paid share (free allocation and CBAM phase-out for cement), carbon price, FuelEU Maritime compliance for ships, pass-through; fleet-target penalties for cars. Outputs cost/EBITDA in 2030 and **Climate VaR** (PV of net costs / EV). |
-| 4 | `src/valuation.py` | **Stage 2, test 1 (levels).** Regression of log forward EV/EBITDA on log(1 - Climate VaR) with sector effects, leverage, growth and region (theta = 1 means full pricing, 0 means none), overall and by sector; bootstrap and Monte Carlo propagation; sector-neutral **mispricing score** with a 90% interval and long/short flags. |
-| 4b | `src/carbon_beta.py` | **Stage 2, test 2 (changes).** Weekly returns 2021-2026: do shares move with the EUA price as much as Stage 1 predicts? Pooled panel with firm-specific market betas, kappa = 1 under full pricing, s.e. clustered by week. |
+| 1 | `src/data_processing.py`, `src/uk_ets.py`, `src/tpi.py` | Reads the EU ETS and UK ETS registry files, recovers complete 2025 emissions, maps accounts to listed groups (`data/mappings/operator_to_company.csv`), joins market data (EUR), ICCT car fleets and TPI company targets. |
+| 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
+| 2 | `src/carbon_price.py` | EUA price model: Student-t shocks fitted to 52-week changes of the EUA future, centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
+| 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, car fleet penalties, and pass-through of the opportunity cost of all allowances (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
+| 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on log(1 - Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
+| 4b | `src/carbon_beta.py` | Test 2 (weekly returns 2021-2026): pooled carbon-beta test (kappa), **market-implied pass-through by sector**, pricing gap, sector-neutral long/short portfolio. Firm-specific market, Brent and TTF loadings; s.e. clustered by week. |
 | 5 | `src/visualization.py`, `src/report_tables.py` | Figures (`results/figures/`) and LaTeX tables for the paper (`paper/tables/`). |
 
-All modelling assumptions (distributions, pass-through ranges, CBAM factors, discount rate, scenarios) are in
-`src/config.py`, each with its justification.
+All modelling assumptions (distributions, pass-through ranges with their sources, CBAM factors, SAF premia, discount
+rate, scenarios) are in `src/config.py`.
 
 ## Input data (`data/raw/`)
 
@@ -46,10 +48,13 @@ All modelling assumptions (distributions, pass-through ranges, CBAM factors, dis
 | `auto_fleet_2025.csv` | ICCT European Market Monitor 2025 and press release (Jan 2026) | Fleet CO2, targets, market share and BEV share by car group |
 | `icap-graph-price-data-*.csv` | ICAP Allowance Price Explorer | Daily EUA prices (primary market) |
 | `eu-ets-sector-emissions.csv` | EEA, from the EU Transaction Log | Sector totals (used in Lab 5) |
+| `uk_ets_compliance_2026.xlsx`, `uk_ets_oha_allocations_2025.xlsx` | UK ETS Registry public reports | UK verified emissions 2024-2025 and free allocation by account |
+| `climatetrace_cement_europe.tsv` | Climate TRACE API v6, 4 Dec 2026 | European cement plants, owners and estimated emissions (validation) |
+| `tpi/` (not in the repository) | TPI Centre (LSE), downloaded 5 Dec 2026 under its terms of use | Carbon Performance and Management Quality assessments |
 
 FX: ECB reference rates of 3 December 2026 (`src/config.py`).
 
-**Bloomberg data are not in the public repository** (Bloomberg's terms do not allow redistribution). To rerun the pipeline,
+**Bloomberg and TPI data are not in the public repository** (Bloomberg's terms do not allow redistribution). To rerun the pipeline,
 put `bloomberg_export_2026-12-04.xlsx` in `data/raw/`: it is produced by `data/bloomberg_request.xlsx` on any Bloomberg
 terminal (Refresh, paste as values, save). The derived results are committed in `results/`.
 The registry files can be downloaded again from the Union Registry page of the European Commission (climate.ec.europa.eu).
@@ -66,28 +71,20 @@ The registry files can be downloaded again from the Union Registry page of the E
 
 ## Main results
 
-* Median Climate VaR (Market scenario, EUA futures curve): aviation 28.7%, cement 12.6%, shipping 1.5% of enterprise value,
-  cars 0.6% of equity value. At 50 / 150 EUR/t in 2030: aviation 15.8% / 38.4%, cement 6.0% / 17.4%.
-* Test 1 (levels, 27 firms, forward multiples): theta = 0.46 (HC3 s.e. 0.29); bootstrap 90% interval [-0.04, 1.01].
-* Test 2 (weekly returns, 2021-2026, 11,372 firm-weeks): kappa = -0.05 (s.e. 0.06). Full pricing (kappa = 1) is rejected
-  (p < 0.001) overall and in every sector: share prices do not move with the carbon price.
-* Sector-neutral flags (90% interval excluding zero): long Air France-KLM, Vicat, ZIM; short Hapag-Lloyd.
-  Research hypotheses, not investment recommendations.
+* Median Climate VaR (Market scenario): aviation 13.1%, cement 14.2%, shipping 1.5% of enterprise value, cars 0.6% of
+  equity value. Cement rises from 5.6% at 50 EUR/t to 20.1% at 150 EUR/t; airlines barely move, because they pass most
+  of the allowance cost on and their remaining exposure is the SAF premium.
+* Market-implied pass-through (weekly returns 2021-2026): aviation 0.90 (90% CI 0.87-0.93), close to ex-post estimates
+  of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.67-0.80), against 20-40% measured on cement prices.
+* Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 35%, Titan
+  31%, Heidelberg 26%) and 21-37% for network airlines (Air France-KLM, Finnair, Lufthansa); 4-7% for Ryanair and easyJet.
+* Test 1 (27 firms): theta = 1.18 (s.e. 1.06), uninformative. Pooled kappa = -0.25 (0.10). Long/short high-minus-low
+  Climate VaR: -5.4% a year since 2021 (t = -1.3).
+* Robust to energy factors, the 2018-2026 sample, discount rate 6-10%, the car-target averaging proposal and firms
+  meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).
 
 ## Known limitations
 
-No energy factor (Brent, TTF) in test 2; UK ETS not included; some cement plants unattributed (exposures are lower bounds);
-EBITDA and EV held constant; a 10-year random walk gives heavy upper tails; test 1 has 27 observations. See section 5 of the paper.
-
-## Repository layout
-
-```
-main.py                 single entry point
-src/                    pipeline modules
-data/raw/               raw inputs (registry, market, ICCT, ICAP)
-data/mappings/          registry account -> listed company mapping, with confidence
-data/processed/         generated company table and audit trail
-results/                generated tables and figures
-paper/                  Overleaf source of the paper
-labs/                   Lab 5 notebook (sector-level first version of Stage 1)
-```
+Anything that makes high-exposure firms gain when the EUA rises (activity, CBAM protection) is read as pass-through: an
+event study on ETS and CBAM announcements would isolate it. No demand response to higher prices; static EBITDA and EV;
+shipping coverage 8%; test 1 has 27 observations. See section 5 of the paper.

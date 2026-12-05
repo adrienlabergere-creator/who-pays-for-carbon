@@ -1,0 +1,38 @@
+company,sector,tpi_mq_level,tpi_alignment_2030,tpi_last_year,tpi_intensity_cagr_achieved,tpi_intensity_cagr_target,tpi_decline
+Ryanair,aviation,5.0,1.5 Degrees,2023.0,-0.012771889242886303,-0.03959529958053698,0.009595299580536981
+easyJet,aviation,5.0,1.5 Degrees,2024.0,-0.013963518712261425,-0.03004431004368391,4.431004368390945e-05
+Wizz Air,aviation,5.0,1.5 Degrees,2024.0,-0.018806045230815194,-0.032093998266049306,0.0020939982660493073
+Lufthansa,aviation,5.0,1.5 Degrees,2024.0,-0.006676787876105594,-0.055138396919956145,0.025138396919956146
+Air France-KLM,aviation,5.0,1.5 Degrees,2025.0,-0.005723748537757811,-0.034680187844520316,0.004680187844520317
+IAG,aviation,5.0,1.5 Degrees,2024.0,-0.030691216287305534,-0.02645701879444806,-0.003542981205551937
+Finnair,aviation,,,,,,
+Norwegian,aviation,,,,,,
+Jet2,aviation,,,,,,
+Aegean,aviation,,,,,,
+Maersk,shipping,5.0,1.5 Degrees,2025.0,-0.03128366597426058,-0.09590054582048413,0.07590054582048412
+Hapag-Lloyd,shipping,4.0,1.5 Degrees,2023.0,-0.031913475736571106,-0.07212476045491334,0.052124760454913335
+ZIM,shipping,,,,,,
+Wallenius Wilhelmsen,shipping,,,,,,
+Hoegh Autoliners,shipping,,,,,,
+Stolt-Nielsen,shipping,,,,,,
+DFDS,shipping,,,,,,
+d'Amico International Shipping,shipping,,,,,,
+TORM,shipping,,,,,,
+Odfjell,shipping,,,,,,
+Heidelberg Materials,cement,5.0,1.5 Degrees,2024.0,-0.022264983142719075,-0.045731010594320054,0.045731010594320054
+Holcim,cement,5.0,1.5 Degrees,2025.0,-0.018349687181911878,-0.044410751381994684,0.044410751381994684
+CRH,cement,5.0,1.5 Degrees,2025.0,-0.02431200414861312,-0.05136885881720865,0.05136885881720865
+Buzzi,cement,3.0,National Pledges,2025.0,-0.020661531711461678,-0.023107584593884845,0.023107584593884845
+CEMEX,cement,5.0,Below 2 Degrees,2024.0,-0.032971949313054694,-0.0335494091864903,0.0335494091864903
+Titan,cement,,,,,,
+Vicat,cement,,,,,,
+Cementir,cement,,,,,,
+Volkswagen,automotive,4.0,Not Aligned,2024.0,-0.042008494478569136,-0.021556521203018097,
+Stellantis,automotive,4.0,National Pledges,2024.0,,-0.043647500139230244,
+BMW,automotive,5.0,National Pledges,2025.0,-0.055558425333762096,-0.03479177491071461,
+Mercedes-Benz,automotive,5.0,Below 2 Degrees,2024.0,-0.058313806195491535,-0.08457473439821284,
+Renault,automotive,5.0,National Pledges,2024.0,-0.03965398238166473,-0.04364750014774821,
+Volvo Cars,automotive,,,,,,
+Toyota,automotive,5.0,National Pledges,2024.0,-0.04183087382731021,-0.031107881553098404,
+Ford,automotive,5.0,National Pledges,2024.0,-0.0614170360718419,-0.043647500209963,
+Hyundai,automotive,3.0,Below 2 Degrees,2024.0,-0.05648487735403773,-0.05591248871759125,

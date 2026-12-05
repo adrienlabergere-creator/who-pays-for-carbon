@@ -8,51 +8,206 @@
 5/5 Figures ...
 {
   "n_regression": 27,
-  "theta": 0.46128855813865544,
-  "theta_se_hc3": 0.29111873288247425,
-  "theta_p_value_vs_0": 0.1130714479917343,
-  "theta_p_value_vs_1": 0.06424338447337782,
+  "theta": 1.1806911117607557,
+  "theta_se_hc3": 1.061162533697148,
+  "theta_p_value_vs_0": 0.2658633855792236,
+  "theta_p_value_vs_1": 0.8647926400754948,
   "theta_boot_p5_p50_p95": [
-    -0.03620078035212484,
-    0.42890881271356307,
-    1.0140045152904167
+    0.20301126051401627,
+    1.1366757332862307,
+    3.084601005501722
   ],
   "theta_mc_p5_p50_p95": [
-    0.022339406835286624,
-    0.2287959072031004,
-    1.2773424201873322
+    -0.025741840615011204,
+    0.32834227949782147,
+    1.403715396407477
   ],
   "price_sigma_annual_changes": 0.3527126568546398,
   "price_sigma_weekly_scaled": 0.41762958822664026,
   "adj_r2_controls": 0.4359588320666443,
-  "adj_r2_with_z": 0.45555437988170666,
+  "adj_r2_with_z": 0.505790938444026,
   "price_sigma": 0.3532541518911295,
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
   "price_curve_2030": 99.19,
-  "kappa": -0.07155467127995684,
-  "kappa_se": 0.04365524756372976,
-  "kappa_p_vs_1": 4.790949104461782e-133,
-  "kappa_2018": -0.08985061725530197,
-  "kappa_2018_se": 0.04471781106386768,
+  "kappa": -0.25333756930635626,
+  "kappa_se": 0.09524778738366821,
+  "kappa_p_vs_1": 1.5166232486375026e-39,
+  "kappa_2018": -0.23734227733998917,
+  "kappa_2018_se": 0.1216475518194229,
+  "long_short": {
+    "ann_return": -0.05385492299286792,
+    "ann_vol": 0.102776199673858,
+    "sharpe": -0.5240018911359531,
+    "t_mean": -1.2794167420634501,
+    "weeks": 310,
+    "beta_eua": 0.04277789381261963,
+    "beta_eua_se": 0.018535553555106093,
+    "alpha_ann": -0.04374871171649237,
+    "alpha_t": -1.1016867685331213,
+    "members": {
+      "automotive/high": [
+        "Mercedes-Benz",
+        "Renault",
+        "Stellantis",
+        "Volkswagen"
+      ],
+      "automotive/low": [
+        "BMW",
+        "Ford",
+        "Hyundai",
+        "Toyota",
+        "Volvo Cars"
+      ],
+      "aviation/high": [
+        "Air France-KLM",
+        "Finnair",
+        "Jet2",
+        "Lufthansa",
+        "Norwegian"
+      ],
+      "aviation/low": [
+        "Aegean",
+        "IAG",
+        "Ryanair",
+        "Wizz Air",
+        "easyJet"
+      ],
+      "cement/high": [
+        "Buzzi",
+        "Cementir",
+        "Heidelberg Materials",
+        "Titan"
+      ],
+      "cement/low": [
+        "CEMEX",
+        "CRH",
+        "Holcim",
+        "Vicat"
+      ],
+      "shipping/high": [
+        "DFDS",
+        "Hoegh Autoliners",
+        "Maersk",
+        "Odfjell",
+        "d'Amico International Shipping"
+      ],
+      "shipping/low": [
+        "Hapag-Lloyd",
+        "Stolt-Nielsen",
+        "TORM",
+        "Wallenius Wilhelmsen",
+        "ZIM"
+      ]
+    }
+  },
+  "implied_pass_through": [
+    {
+      "sector": "automotive",
+      "implied_pass_through": 1.505,
+      "se": 0.386,
+      "ci90_low": 0.871,
+      "ci90_high": 2.14,
+      "median_opp_to_mcap": 0.008,
+      "firms": 9,
+      "weeks": 310
+    },
+    {
+      "sector": "aviation",
+      "implied_pass_through": 0.903,
+      "se": 0.018,
+      "ci90_low": 0.873,
+      "ci90_high": 0.933,
+      "median_opp_to_mcap": 1.323,
+      "firms": 10,
+      "weeks": 310
+    },
+    {
+      "sector": "cement",
+      "implied_pass_through": 0.737,
+      "se": 0.039,
+      "ci90_low": 0.674,
+      "ci90_high": 0.801,
+      "median_opp_to_mcap": 0.559,
+      "firms": 8,
+      "weeks": 310
+    },
+    {
+      "sector": "shipping",
+      "implied_pass_through": 1.082,
+      "se": 0.053,
+      "ci90_low": 0.995,
+      "ci90_high": 1.17,
+      "median_opp_to_mcap": 0.068,
+      "firms": 10,
+      "weeks": 310
+    }
+  ],
+  "pricing_gap_median": {
+    "automotive": 0.01,
+    "aviation": 0.096,
+    "cement": 0.245,
+    "shipping": 0.022
+  },
+  "price_backtest": {
+    "n": 310,
+    "first_forecast": "2020-01-03",
+    "coverage90_normal": 0.7967741935483871,
+    "coverage50_normal": 0.6096774193548387,
+    "coverage90_student": 0.8709677419354839,
+    "coverage50_student": 0.6935483870967742
+  },
+  "cement_trace_ratio": {
+    "Heidelberg Materials": 1.194,
+    "Holcim": 1.011,
+    "CRH": 0.979,
+    "Buzzi": 0.9,
+    "CEMEX": 1.301,
+    "Titan": 1.732,
+    "Vicat": 0.725,
+    "Cementir": 2.899
+  },
+  "uk_ets_share_of_emissions": {
+    "Ryanair": 0.144,
+    "easyJet": 0.31,
+    "Wizz Air": 0.108,
+    "Lufthansa": 0.036,
+    "Air France-KLM": 0.036,
+    "IAG": 0.206,
+    "Finnair": 0.031,
+    "Norwegian": 0.041,
+    "Jet2": 0.378,
+    "Aegean": 0.034,
+    "Heidelberg Materials": 0.066,
+    "Holcim": 0.042,
+    "CRH": 0.164,
+    "CEMEX": 0.154
+  },
   "theta_by_sector": {
     "aviation": [
-      0.21376516628779646,
-      0.6064134759218638
+      0.38835514402107507,
+      2.6593472669774836
     ],
     "cement": [
-      2.4821066667946514,
-      2.5460278941858805
+      2.5434917705813924,
+      2.6298940793492984
     ],
     "shipping": [
-      0.5714120629898463,
-      0.9660449154570855
+      0.571509299478227,
+      2.003859769279549
     ]
   },
   "theta_trailing_multiple": [
-    0.38234518166346976,
-    0.4946700604292931,
+    2.074228753221846,
+    0.70175002304779,
     27
-  ]
+  ],
+  "tpi_robustness": {
+    "theta": 1.1155353449065095,
+    "theta_se": 1.0084698338715519,
+    "kappa": -0.24234117958708676,
+    "kappa_se": 0.09317799744538122,
+    "firms_with_target": 13
+  }
 }
 Done: results/tables and results/figures

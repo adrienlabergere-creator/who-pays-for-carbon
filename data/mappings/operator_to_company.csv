@@ -30,7 +30,8 @@ Holcim,cement,29,Werk Lägerdorf|Werk Höver|Dotternhausen|Ölschiefer,medium,Ho
 Buzzi,cement,29,Dyckerhoff|DY-Werk|Deuna|Lengerich|Göllheim|Cement Hranice|Cimalux,high,Dyckerhoff and Buzzi subsidiaries
 Buzzi,cement,29,Cementeria di (Robilante|Vernasca|Guidonia|Augusta|Siniscola|Barletta|Trino|Travesio),medium,Buzzi Italian plants
 CEMEX,cement,29,CEMEX|Cemex|Rüdersdorf,high,
-Vicat,cement,29,VICAT|Vicat,high,
+Vicat,cement,29,VICAT-(PEILLE|MONTALIEU|XEUILLEY)|VICAT - LA PERELLE,high,Vizille paper mill excluded (not cement)
+Vicat,cement,30,VICAT-(ST EGREVE|CRECHY),high,"natural prompt cement plants registered under activity 30, found by the Climate TRACE check"
 Titan,cement,29,TITAN|Zlatna Panega|ΕΡΓΟΣΤΑΣΙΟ (ΚΑΜΑΡΙΟΥ|ΔΡΕΠΑΝΟΥ|ΘΕΣΣΑΛΟΝΙΚΗΣ),high,
 Cementir,cement,29,Aalborg,high,Aalborg Portland
-CRH,cement,29,OŻARÓW|Ożarów|ROMCIM|EQIOM|Irish Cement|Lappeenran|Parainen|Paraisten|Karsdorf|Wössingen|Sötenich|Cementos Lemona,medium,"Grupa Ożarów, Romcim, EQIOM, Irish Cement, Finnsementti, Opterra, Lemona"
+CRH,cement,29,OŻARÓW|Ożarów|ROMCIM|EQIOM|Irish Cement|Lappeenran|Parainen|Paraisten|Wössingen|Cementos Lemona,medium,"Grupa Ożarów, Romcim, EQIOM, Irish Cement, Finnsementti, Opterra Wössingen, Lemona; Karsdorf excluded (sold to Thomas Gruppe in 2022, checked against Climate TRACE ownership)"

@@ -60,7 +60,8 @@ def match_operators(reg: pd.DataFrame) -> pd.DataFrame:
     hits = []
     for _, r in mp.iterrows():
         if r.sector == "cement":
-            acts, field = [6, 29], text                                  # cement clinker installations
+            # cement clinker installations; a few cement plants are registered under the lime activity (30)
+            acts, field = ([30] if r.activity == 30 else [6, 29]), text
         elif r.sector == "shipping":
             acts, field = [50], reg["INSTALLATION_NAME"].astype(str)      # shipping company name
         else:
@@ -221,6 +222,15 @@ def build() -> pd.DataFrame:
     # (net of the cash of the car business, near zero or negative), so the equity value is used instead.
     df["value_base_eur"] = np.where(df["sector"] == "automotive", df["mcap_eur"], df["ev_bbg_eur"])
     df = df.merge(em.drop(columns="sector"), on="company", how="left")
+    from . import uk_ets
+    uk = uk_ets.load()
+    uk.to_csv(C.PROCESSED / "uk_ets_companies.csv", index=False)
+    df = df.merge(uk, on="company", how="left")
+    from . import tpi
+    t = tpi.load()
+    if len(t):
+        df = df.merge(t, on="company", how="left")
+        df["tpi_decline"] = df["company"].map(tpi.target_decline(t, df))
     auto = load_auto()
     df = df.merge(auto.drop(columns=["icct_group"]), on="company", how="left")
 

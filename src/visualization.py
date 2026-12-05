@@ -172,8 +172,40 @@ def carbon_beta_chart(betas: pd.DataFrame, kappa: float, kappa_se: float):
         if len(r):
             ax.annotate(c, (r["predicted_carbon_beta"].iat[0], r["carbon_beta"].iat[0]), fontsize=5.2, color=MUTED,
                         xytext=(3, 4), textcoords="offset points")
-    ax.set_xlabel("Predicted carbon beta: -PV of net carbon costs / market cap")
+    ax.set_xlabel("Predicted carbon beta: -PV of net allowance costs / market cap")
     ax.set_ylabel("Estimated carbon beta (90% CI)")
     ax.set_title("Stage 2b. Do shares move with the EUA price?", loc="left")
     ax.legend(fontsize=5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
     _save(fig, "fig7_carbon_beta")
+
+
+def long_short_chart(series: pd.DataFrame):
+    """Cumulative log return of the sector-neutral high-minus-low exposure portfolio, next to the EUA price."""
+    fig, ax = plt.subplots(figsize=(3.45, 2.2))
+    cum = series[["hml", "reua"]].cumsum()
+    ax.plot(cum.index, 100 * cum["reua"], color=MUTED, lw=1.2, label="EUA future (cumulative log change)")
+    ax.plot(cum.index, 100 * cum["hml"], color="#ec4647", lw=1.6, label="High minus low Climate VaR, sector-neutral")
+    ax.axhline(0, color=MUTED, lw=0.6)
+    ax.set_ylabel("Cumulative log return (%)")
+    ax.set_title("High- vs low-exposure firms, 2021-2026", loc="left")
+    ax.legend(fontsize=5.2, loc="upper left", frameon=True, framealpha=0.9, edgecolor="white")
+    _save(fig, "fig8_long_short")
+
+
+def pricing_gap_chart(gap: pd.DataFrame):
+    """Share of market value the market adds back relative to the literature pass-through (median and 90% CI)."""
+    d = gap[gap["sector"].isin(["aviation", "cement"]) & (gap["company"] != "Jet2")]
+    d = d.sort_values(["sector", "pricing_gap"]).reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(3.45, 3.0))
+    for i, r in d.iterrows():
+        col, mk = SECTOR_STYLE[r["sector"]]
+        ax.hlines(i, 100 * r["pricing_gap_ci90_low"], 100 * r["pricing_gap_ci90_high"], color=col, lw=1.6, alpha=0.6)
+        ax.scatter(100 * r["pricing_gap"], i, color=col, marker=mk, s=30, zorder=3, edgecolor="white", linewidth=0.8,
+                   label=r["sector"].capitalize() if i == d.index[d["sector"] == r["sector"]][0] else None)
+    ax.set_yticks(range(len(d)))
+    ax.set_yticklabels(d["company"], fontsize=6)
+    ax.axvline(0, color=MUTED, lw=0.8)
+    ax.set_xlabel("Pricing gap, % of market cap (implied minus literature pass-through)")
+    ax.set_title("Value the market adds back through pass-through", loc="left")
+    ax.legend(fontsize=5.5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
+    _save(fig, "fig9_pricing_gap")

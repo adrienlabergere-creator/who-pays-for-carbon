@@ -28,3 +28,4 @@ __pycache__/
 
 # Bloomberg data: licensed, not redistributed (see README)
 data/raw/bloomberg_export_*.xlsx
+data/raw/tpi/
