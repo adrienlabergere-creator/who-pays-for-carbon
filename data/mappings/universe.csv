@@ -1,0 +1,38 @@
+company,sector,hq_country
+Ryanair,aviation,IE
+easyJet,aviation,GB
+Wizz Air,aviation,HU
+Lufthansa,aviation,DE
+Air France-KLM,aviation,FR
+IAG,aviation,GB
+Finnair,aviation,FI
+Norwegian,aviation,NO
+Jet2,aviation,GB
+Aegean,aviation,GR
+Maersk,shipping,DK
+Hapag-Lloyd,shipping,DE
+ZIM,shipping,IL
+Wallenius Wilhelmsen,shipping,NO
+Hoegh Autoliners,shipping,NO
+Stolt-Nielsen,shipping,GB
+DFDS,shipping,DK
+d'Amico International Shipping,shipping,LU
+TORM,shipping,GB
+Odfjell,shipping,NO
+Heidelberg Materials,cement,DE
+Holcim,cement,CH
+CRH,cement,IE
+Buzzi,cement,IT
+CEMEX,cement,MX
+Titan,cement,BE
+Vicat,cement,FR
+Cementir,cement,IT
+Volkswagen,automotive,DE
+Stellantis,automotive,NL
+BMW,automotive,DE
+Mercedes-Benz,automotive,DE
+Renault,automotive,FR
+Volvo Cars,automotive,SE
+Toyota,automotive,JP
+Ford,automotive,US
+Hyundai,automotive,KR

@@ -130,9 +130,8 @@ def main(quick=False):
     summary["theta_by_sector"] = {k.split("[")[1].rstrip("]"): [float(models["D_by_sector"].params[k]),
                                                                  float(models["D_by_sector"].bse[k])]
                                   for k in models["D_by_sector"].params.index if k.startswith("z:")}
-    # robustness: trailing multiple from the stockanalysis snapshot
-    d_ttm = valuation.prepare(companies, stage1, multiple="ev_ebitda_ttm", lev_col="net_debt_ebitda_ttm",
-                              growth_col="revenue_growth_fcst_3y")
+    # robustness: trailing 12-month EV/EBITDA and leverage (Bloomberg) instead of forward ones
+    d_ttm = valuation.prepare(companies, stage1, multiple="ev_ebitda_ttm", lev_col="net_debt_ebitda_ttm")
     r_ttm = valuation.fit_models(d_ttm)["B_climate_var"]
     summary["theta_trailing_multiple"] = [float(r_ttm.params["z"]), float(r_ttm.bse["z"]), int(r_ttm.nobs)]
 

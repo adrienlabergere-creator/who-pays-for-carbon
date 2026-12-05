@@ -19,7 +19,6 @@ N_SIMS = 5_000
 BASE_YEAR = 2025                    # last year with complete EU ETS data
 FIRST_YEAR, LAST_YEAR = 2026, 2035  # explicit simulation horizon (then a terminal value for ETS sectors)
 KEY_YEAR = 2030                     # year used for the "cost / EBITDA" exposure metric
-MARKET_DATE = "2026-12-04"          # snapshot of market data (stockanalysis.com, S&P Global Market Intelligence)
 
 # ---------------------------------------------------------------- FX (ECB reference rates, 3 Dec 2026, units per EUR)
 FX_PER_EUR = {"EUR": 1.0, "USD": 1.0827, "GBP": 0.8340, "NOK": 10.6770, "DKK": 7.4733,

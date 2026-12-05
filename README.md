@@ -44,7 +44,7 @@ rate, scenarios) are in `src/config.py`.
 | `verified_emissions_2025_en.xlsx` | European Commission, Union Registry (extract 1 April 2026) | Allocation and verified emissions per installation, aircraft operator and shipping company, 2008-2025 |
 | `compliance_2025_code_en.xlsx` | European Commission, Union Registry (October 2026) | Cumulative phase-4 verified emissions (complete), used to recover late 2025 reports |
 | `bloomberg_export_2026-12-04.xlsx` | Bloomberg, 4 Dec 2026 | Forward EV/EBITDA and EBITDA (BF), sales forecasts, EV, net debt, market cap; weekly total-return indices in EUR 2018-2026 for the 37 stocks, Stoxx 600, MSCI World, Stoxx Autos and the EUA future (MO1 Comdty). The EUA futures curve (settlement 3 Dec 2026) is in `src/config.py`. |
-| `market_data_2026-12-04.csv` | stockanalysis.com (S&P Global Market Intelligence), 4 Dec 2026 | Trailing multiples, used as a robustness check |
+| `data/mappings/universe.csv` | Our sample definition | The 37 companies, their sector and headquarters country |
 | `auto_fleet_2025.csv` | ICCT European Market Monitor 2025 and press release (Jan 2026) | Fleet CO2, targets, market share and BEV share by car group |
 | `icap-graph-price-data-*.csv` | ICAP Allowance Price Explorer | Daily EUA prices (primary market) |
 | `eu-ets-sector-emissions.csv` | EEA, from the EU Transaction Log | Sector totals (used in Lab 5) |
@@ -84,7 +84,7 @@ The registry files can be downloaded again from the Union Registry page of the E
   of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.67-0.80), against 20-40% measured on cement prices.
 * Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 35%, Titan
   31%, Heidelberg 26%) and 21-37% for network airlines (Air France-KLM, Finnair, Lufthansa); 4-7% for Ryanair and easyJet.
-* Test 1 (27 firms): theta = 1.18 (s.e. 1.06), uninformative. Pooled kappa = -0.25 (0.10). Long/short high-minus-low
+* Test 1 (27 firms): theta = 1.19 (s.e. 1.05), uninformative. Pooled kappa = -0.25 (0.10). Long/short high-minus-low
   Climate VaR: -5.4% a year since 2021 (t = -1.3).
 * Robust to energy factors, the 2018-2026 sample, discount rate 6-10%, the car-target averaging proposal and firms
   meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).

@@ -7,10 +7,10 @@ Inputs (data/raw):
                                      per operator (extracted October 2026, complete)
   * bloomberg_export_2026-12-04.xlsx Bloomberg: forward EV/EBITDA, EV, net debt, consensus EBITDA and sales (snapshot),
                                      weekly total-return indices in EUR 2018-2026 for the 37 stocks, indices and EUAs
-  * market_data_2026-12-04.csv       stockanalysis.com / S&P Global MI snapshot (trailing multiples, robustness check)
   * auto_fleet_2025.csv              ICCT European Market Monitor 2025: fleet CO2, targets, market shares
   * icap-graph-price-data-*.csv      EU ETS allowance prices (ICAP Allowance Price Explorer)
-Mapping (data/mappings/operator_to_company.csv): registry operator -> listed group, with a confidence level.
+Mappings: data/mappings/universe.csv (the 37 companies, sector, HQ country) and
+data/mappings/operator_to_company.csv (registry operator -> listed group, with a confidence level).
 
 Output: data/processed/companies.csv (one row per company) and operators_matched.csv (audit trail).
 """
@@ -117,23 +117,12 @@ def _num(x):
     return float(s)
 
 
-def load_market() -> pd.DataFrame:
-    m = pd.read_csv(C.RAW / f"market_data_{C.MARKET_DATE}.csv")
-    num_cols = ["market_cap", "enterprise_value", "ev_ebitda", "ebitda_ttm", "revenue_ttm", "operating_income_ttm",
-                "total_debt", "cash", "net_cash", "debt_ebitda", "revenue_growth_fcst_3y", "beta_5y"]
-    for c in num_cols:
-        m[c] = m[c].map(_num)
-    fx = m["currency"].map(C.FX_PER_EUR)
-    for c in ["market_cap", "enterprise_value", "ebitda_ttm", "revenue_ttm", "total_debt", "cash", "net_cash"]:
-        m[c + "_eur"] = m[c] / fx
-    # EBITDA consistent with the EV/EBITDA ratio of the data provider (S&P definitions: the "EBITDA" line of the
-    # page and the one behind the ratio differ for lease-heavy firms). We use the one behind the ratio everywhere.
-    m["ebitda_eur"] = m["enterprise_value_eur"] / m["ev_ebitda"]
-    m["net_debt_ebitda"] = (-m["net_cash_eur"]) / m["ebitda_eur"]
-    m["europe_hq"] = m["hq_country"].isin(
-        ["IE", "GB", "HU", "DE", "FR", "FI", "NO", "GR", "DK", "LU", "CH", "IT", "BE", "NL", "SE", "IL"]).astype(int)
-    m.loc[m["hq_country"] == "IL", "europe_hq"] = 0
-    return m
+def load_universe() -> pd.DataFrame:
+    """The 37 companies of the sample, their sector and headquarters country (data/mappings/universe.csv)."""
+    u = pd.read_csv(C.MAPPINGS / "universe.csv")
+    u["europe_hq"] = u["hq_country"].isin(
+        ["IE", "GB", "HU", "DE", "FR", "FI", "NO", "GR", "DK", "LU", "CH", "IT", "BE", "NL", "SE"]).astype(int)
+    return u
 
 
 def load_bloomberg() -> pd.DataFrame:
@@ -154,8 +143,13 @@ def load_bloomberg() -> pd.DataFrame:
     b["mcap_eur"] = b["mcap_bbg"] / fx_price
     b["net_debt_fwd_ebitda"] = b["net_debt_bbg_m"] / b["ebitda_fwd_m"]
     b["growth_fwd"] = b["sales_2bf_m"] / b["sales_1bf_m"] - 1
+    # trailing 12-month EBITDA, for the robustness check with trailing multiples
+    b["ebitda_ttm_eur"] = b["ebitda_ttm_bbg_m"] * 1e6 / fx_fund
+    b["ev_ebitda_ttm"] = b["ev_bbg_eur"] / b["ebitda_ttm_eur"]
+    b["net_debt_ebitda_ttm"] = b["net_debt_bbg_m"] / b["ebitda_ttm_bbg_m"]
     return b[["company", "bbg_ticker", "ev_ebitda_fwd", "ebitda_fwd_eur", "ev_bbg_eur", "mcap_eur",
-              "net_debt_fwd_ebitda", "growth_fwd", "beta_bbg", "fund_ccy"]]
+              "net_debt_fwd_ebitda", "growth_fwd", "beta_bbg", "fund_ccy",
+              "ebitda_ttm_eur", "ev_ebitda_ttm", "net_debt_ebitda_ttm"]]
 
 
 def load_weekly() -> pd.DataFrame:
@@ -208,16 +202,13 @@ def build() -> pd.DataFrame:
         .sort_values(["sector", "company", "E2025"], ascending=[True, True, False]) \
         .to_csv(C.PROCESSED / "operators_matched.csv", index=False)
     em = company_emissions(matched)
-    mk = load_market()
-    # stockanalysis (trailing) values are kept with a _ttm suffix for the robustness check
-    mk = mk.rename(columns={"ev_ebitda": "ev_ebitda_ttm", "ebitda_eur": "ebitda_ttm_implied_eur",
-                            "net_debt_ebitda": "net_debt_ebitda_ttm"})
-    df = mk.merge(load_bloomberg(), on="company", how="left")
+    df = load_universe().merge(load_bloomberg(), on="company", how="left")
     # Main definitions (Bloomberg, forward-looking):
     df["ev_ebitda"] = df["ev_ebitda_fwd"]
     df["ebitda_eur"] = df["ebitda_fwd_eur"]
     df["net_debt_ebitda"] = df["net_debt_fwd_ebitda"]
-    df["revenue_growth_fcst"] = df["growth_fwd"].fillna(df["revenue_growth_fcst_3y"])
+    # forecast sales growth; where consensus has no second-year sales (Stolt-Nielsen), the sector median
+    df["revenue_growth_fcst"] = df["growth_fwd"].fillna(df.groupby("sector")["growth_fwd"].transform("median"))
     # Value base for the Climate VaR: Bloomberg enterprise value; for carmakers Bloomberg's EV is the industrial EV
     # (net of the cash of the car business, near zero or negative), so the equity value is used instead.
     df["value_base_eur"] = np.where(df["sector"] == "automotive", df["mcap_eur"], df["ev_bbg_eur"])
@@ -237,7 +228,6 @@ def build() -> pd.DataFrame:
     missing = df[(df["sector"] != "automotive") & df["e2025_t"].isna()]["company"].tolist()
     if missing:
         raise ValueError(f"No registry emissions for {missing}")
-    df["carbon_intensity_t_per_meur"] = df["e2025_t"] / (df["revenue_ttm_eur"] / 1e6)
     df.to_csv(C.PROCESSED / "companies.csv", index=False)
 
     # sector totals, to report the coverage of the universe in the paper
