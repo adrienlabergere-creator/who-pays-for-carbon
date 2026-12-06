@@ -1,23 +1,23 @@
 {
   "n_regression": 27,
-  "theta": 1.1663601655544027,
-  "theta_se_hc3": 1.010640118756464,
-  "theta_p_value_vs_0": 0.2484671217285973,
-  "theta_p_value_vs_1": 0.8692519756755568,
+  "theta": 1.674123838660397,
+  "theta_se_hc3": 1.080358559010002,
+  "theta_p_value_vs_0": 0.12123750503788855,
+  "theta_p_value_vs_1": 0.5326396833299825,
   "theta_boot_p5_p50_p95": [
-    0.22442321232983795,
-    1.1235223812284683,
-    3.0568086928093576
+    0.4383026620810577,
+    1.6589110887231846,
+    3.5240723998084413
   ],
   "theta_mc_p5_p50_p95": [
-    0.04409721163170321,
-    0.3781704113630539,
-    1.5677401301177065
+    0.2400843750123551,
+    0.8205890561460079,
+    2.1109620589564115
   ],
   "price_sigma_annual_changes": 0.3527126568546398,
   "price_sigma_weekly_scaled": 0.41762958822664026,
   "adj_r2_controls": 0.4298902048010135,
-  "adj_r2_with_z": 0.5026452283298269,
+  "adj_r2_with_z": 0.5101237081701325,
   "price_sigma": 0.3532541518911295,
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
@@ -34,35 +34,35 @@
       "rank_deficient": 103
     }
   },
-  "kappa": -0.2284927343325224,
-  "kappa_se": 0.08979427039470474,
-  "kappa_p_vs_1": 1.3151725225046073e-42,
-  "kappa_2018": -0.2106925708662907,
-  "kappa_2018_se": 0.10744175756852087,
+  "kappa": -0.1702966826712976,
+  "kappa_se": 0.08037340089136716,
+  "kappa_p_vs_1": 4.991009632964599e-48,
+  "kappa_2018": -0.18626625696079818,
+  "kappa_2018_se": 0.09106176538898061,
   "long_short": {
-    "ann_return": -0.0483317092339768,
-    "ann_vol": 0.11557221614686095,
-    "sharpe": -0.4181948814805135,
-    "t_mean": -1.0210755759898407,
+    "ann_return": -0.03436121863098533,
+    "ann_vol": 0.10985898676386785,
+    "sharpe": -0.3127756740087338,
+    "t_mean": -0.7636812778851766,
     "weeks": 310,
-    "beta_eua": 0.03664974100118992,
-    "beta_eua_se": 0.01787900404726406,
-    "alpha_ann": -0.029381746100319267,
-    "alpha_t": -0.715969421091515,
+    "beta_eua": 0.0408995307428676,
+    "beta_eua_se": 0.019694995811437403,
+    "alpha_ann": -0.021074889199557932,
+    "alpha_t": -0.5054855875579235,
     "members": {
       "aviation/high": [
-        "Air France-KLM",
         "Finnair",
         "Jet2",
         "Lufthansa",
-        "Norwegian"
+        "Norwegian",
+        "easyJet"
       ],
       "aviation/low": [
         "Aegean",
+        "Air France-KLM",
         "IAG",
         "Ryanair",
-        "Wizz Air",
-        "easyJet"
+        "Wizz Air"
       ],
       "cement/high": [
         "Buzzi",
@@ -95,11 +95,11 @@
   "implied_pass_through": [
     {
       "sector": "aviation",
-      "implied_pass_through": 0.902,
-      "se": 0.018,
-      "ci90_low": 0.872,
-      "ci90_high": 0.932,
-      "median_opp_to_mcap": 1.337,
+      "implied_pass_through": 1.024,
+      "se": 0.021,
+      "ci90_low": 0.99,
+      "ci90_high": 1.058,
+      "median_opp_to_mcap": 1.176,
       "firms": 10,
       "weeks": 310
     },
@@ -125,7 +125,7 @@
     }
   ],
   "pricing_gap_median": {
-    "aviation": 0.095,
+    "aviation": 0.265,
     "cement": 0.247,
     "shipping": 0.022
   },
@@ -165,39 +165,39 @@
   },
   "theta_by_sector": {
     "aviation": [
-      0.4272532996877937,
-      2.697729320943926
+      0.7122062164115475,
+      1.9468904329884733
     ],
     "cement": [
-      2.2697353458435914,
-      2.5410991093928335
+      3.575747535828041,
+      2.6660638524907516
     ],
     "shipping": [
-      0.8645377522974536,
-      1.729865676709993
+      0.9870446454081813,
+      2.623806252742231
     ]
   },
   "theta_trailing_multiple": [
-    1.8209036442795707,
-    0.5457083189460799,
+    2.418617329820988,
+    0.7479967762968245,
     27
   ],
   "tpi_robustness": {
-    "theta": 1.0816930132030838,
-    "theta_se": 0.9992865581566305,
-    "kappa": -0.21914985099397996,
-    "kappa_se": 0.08803493567778033,
+    "theta": 1.6807069764968587,
+    "theta_se": 1.0838372409026378,
+    "kappa": -0.1599559742604599,
+    "kappa_se": 0.07951136106295546,
     "firms_with_target": 13
   },
   "student_robustness": {
     "cvar_median_market": {
-      "aviation": 0.139,
+      "aviation": 0.204,
       "cement": 0.143,
       "shipping": 0.015
     },
     "firms_p_stranded_over_half_high": 5,
     "implied_pass_through": {
-      "aviation": 0.904,
+      "aviation": 1.024,
       "cement": 0.734,
       "shipping": 1.085
     }
@@ -205,25 +205,25 @@
   "sensitivity": [
     {
       "run": "baseline (8%)",
-      "theta": 1.1664,
-      "p_value": 0.2485,
-      "median_cvar_aviation": 0.1327,
+      "theta": 1.6741,
+      "p_value": 0.1212,
+      "median_cvar_aviation": 0.2052,
       "median_cvar_cement": 0.1457,
       "median_cvar_shipping": 0.0151
     },
     {
       "run": "discount 6%",
-      "theta": 0.7136,
-      "p_value": 0.3547,
-      "median_cvar_aviation": 0.1672,
+      "theta": 1.315,
+      "p_value": 0.14,
+      "median_cvar_aviation": 0.2726,
       "median_cvar_cement": 0.2107,
       "median_cvar_shipping": 0.0189
     },
     {
       "run": "discount 10%",
-      "theta": 1.4753,
-      "p_value": 0.3212,
-      "median_cvar_aviation": 0.1115,
+      "theta": 1.9515,
+      "p_value": 0.182,
+      "median_cvar_aviation": 0.158,
       "median_cvar_cement": 0.1082,
       "median_cvar_shipping": 0.0122
     }

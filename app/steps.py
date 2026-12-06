@@ -842,8 +842,9 @@ def step_market() -> None:
             figcap(
                 8,
                 "Share of market value that rests on a pass-through above the studies, with the 90% interval "
-                "of the implied pass-through. Small where market and evidence agree (low-cost airlines, "
-                "container and tanker shipping); large for cement, network airlines and the ferry operator DFDS.",
+                "of the implied pass-through. Small for container and tanker shipping; large for cement and the ferry "
+                "operator DFDS. For airlines it measures the distance to the cautious range of the cost model, "
+                "not to the ticket-price evidence, which the market matches.",
             ),
             unsafe_allow_html=True,
         )
@@ -954,7 +955,7 @@ def step_conclusions() -> None:
                 f"{pct(m_hi['cement'])} at {R.scenario_price(hi):.0f} EUR/t)"
             )
             if "aviation" in m_lo:
-                line += f" and little for airlines ({pct(m_lo['aviation'])} to {pct(m_hi['aviation'])})"
+                line += f" and less for airlines ({pct(m_lo['aviation'])} to {pct(m_hi['aviation'])})"
                 share = _other_share(stage1, "aviation")
                 if share is not None and share > 0.5:
                     line += (

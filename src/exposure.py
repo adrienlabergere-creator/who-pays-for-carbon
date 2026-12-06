@@ -77,6 +77,10 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=Fa
         paid = paid_uk = np.ones((1, len(years)))
     allowance = emis * paid * prices + emis_uk * paid_uk * prices_uk       # EUR per year, allowances bought
     opportunity = emis * prices + emis_uk * prices_uk                     # value of all allowances used
+    if row["sector"] == "aviation":
+        # SAF-blended fuel is zero-rated: no allowance is used for that share, so only the allowances bought can be
+        # passed on (airlines have no free allowances from 2026)
+        opportunity = allowance
     if row["sector"] == "shipping":
         # FuelEU Maritime: cost of blending enough biofuel to meet the GHG-intensity target (same scope as the ETS)
         target = _step(C.FUELEU_TARGET, years)

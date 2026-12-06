@@ -68,7 +68,7 @@ company's bill), conclusions and limitations, and the paper itself with its cita
 | 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
 | 2 | `src/carbon_price.py` | EUA price model: log-normal random walk with the volatility of 52-week changes of the EUA future (Student-t shocks as a robustness check), centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
 | 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, and pass-through of the opportunity cost of all allowances (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
-| 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on log(1 - Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
+| 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on -log(1 + Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
 | 4b | `src/carbon_beta.py` | Test 2 (weekly returns 2021-2026): pooled carbon-beta test (kappa), **market-implied pass-through by sector**, pricing gap, sector-neutral long/short portfolio. Firm-specific market, Brent and TTF loadings; s.e. clustered by week. |
 | 5 | `src/visualization.py`, `src/report_tables.py` | Figures (`results/figures/`) and LaTeX tables for the paper (`paper/tables/`). |
 
@@ -110,18 +110,19 @@ The registry files can be downloaded again from the Union Registry page of the E
 
 ## Main results
 
-* Median Climate VaR (Market scenario): aviation 13.3%, cement 14.6%, shipping 1.5% of enterprise value. Cement rises from 5.7% at 50 EUR/t to 20.6% at 150 EUR/t; airlines barely move, because they pass most
-  of the allowance cost on and their remaining exposure is the SAF premium.
+* Median Climate VaR (Market scenario): aviation 20.5%, cement 14.6%, shipping 1.5% of enterprise value. Cement rises from 5.7% at 50 EUR/t to 20.6% at 150 EUR/t,
+  airlines from 15.2% to 24.7% (about 40% of their cost is the SAF premium, which does not depend on the EUA price).
 * Stranded assets (net carbon cost > 25% of EBITDA in a year before 2035): at 150 EUR/t five cement producers have a
-  probability above 50% (Buzzi 79%, crossing in 2032 on the median path); no airline above 35%.
+  probability above 50% (Buzzi 79%, crossing in 2032 on the median path); no airline above 50% (Finnair 41%).
 * Credit: carbon costs raise net debt / EBITDA by at most 0.3x at 150 EUR/t; no firm below a 3.0x covenant crosses it
   with more than 3% probability.
-* Market-implied pass-through (weekly returns 2021-2026): aviation 0.90 (90% CI 0.87-0.93), close to ex-post estimates
+* Market-implied pass-through (weekly returns 2021-2026): aviation 1.02 (90% CI 0.99-1.06), in line with ex-post estimates
   of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.68-0.81), against 20-40% measured on cement prices.
 * Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 36%, Titan
-  31%, Heidelberg 26%), 21-38% for network airlines (Air France-KLM, Finnair, Lufthansa); 49% for the ferry operator DFDS; 4-7% for Ryanair and easyJet.
-* Test 1 (27 firms): theta = 1.17 (s.e. 1.01), uninformative. Pooled kappa = -0.23 (0.09). Long/short high-minus-low
-  Climate VaR: -4.8% a year since 2021 (t = -1.0).
+  31%, Heidelberg 26%); 49% for the ferry operator DFDS; 2-4% for container and tanker shipping. For airlines (10-53%) the gap is
+  to the cautious range of the cost model, not to the ticket-price evidence, which the market matches.
+* Test 1 (27 firms): theta = 1.67 (s.e. 1.08), uninformative. Pooled kappa = -0.17 (0.08). Long/short high-minus-low
+  Climate VaR: -3.4% a year since 2021 (t = -0.8).
 * Robust to fat-tailed (Student-t) carbon-price shocks, energy factors, the 2018-2026 sample, discount rate 6-10% and firms
   meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).
 
