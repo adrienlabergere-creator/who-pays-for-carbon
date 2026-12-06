@@ -121,7 +121,7 @@ The registry files can be downloaded again from the Union Registry page of the E
   with more than 3.3% probability (Finnair).
 * Market-implied pass-through (weekly returns 2021-2026, firm-level estimates averaged with inverse-variance weights;
   the pooled regression of the previous version gave 0.74 for cement and 1.08 for shipping): aviation 1.02 (about 1 on
-  ETS routes in ex-post studies), cement 0.73 (every cement firm above 0.55, against 20-40% measured on cement prices).
+  ETS routes in ex-post studies), cement 0.73 (every cement firm's 90% interval is above 0.5, against 20-40% measured on cement prices).
   Shipping (1.08) is not identified: DFDS carries 96% of the weight and the other nine firms give 1.74 (s.e. 0.19).
 * Pricing gap (value resting on pass-through above the cost-model midpoint): median 24% of market cap in cement (Buzzi
   35%, Titan 31%, Heidelberg 25%). For airlines the gap only measures how far our own assumed ranges (0.5-1.0) sit below
