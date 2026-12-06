@@ -67,7 +67,7 @@ company's bill), conclusions and limitations, and the paper itself with its cita
 | 1 | `src/data_processing.py`, `src/uk_ets.py`, `src/tpi.py` | Reads the EU ETS and UK ETS registry files, recovers complete 2025 emissions, maps accounts to listed groups (`data/mappings/operator_to_company.csv`), joins Bloomberg market data (EUR) and TPI company targets. |
 | 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
 | 2 | `src/carbon_price.py` | EUA price model: log-normal random walk with the volatility of 52-week changes of the EUA future (Student-t shocks as a robustness check), centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
-| 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, and pass-through of the opportunity cost of all allowances (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
+| 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, and pass-through of the opportunity cost of all allowances used (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
 | 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on -log(1 + Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
 | 4b | `src/carbon_beta.py` | Test 2 (weekly returns 2021-2026): pooled carbon-beta test (kappa), **market-implied pass-through by sector**, pricing gap, sector-neutral long/short portfolio. Firm-specific market, Brent and TTF loadings; s.e. clustered by week. |
 | 4c | `src/robustness.py` | Firm-level implied pass-through, leave-one-out and heterogeneity test, martingale-consistent price drift, cost model at the market-implied pass-through. Runs from the committed outputs: `python -m src.robustness`. |
@@ -112,24 +112,29 @@ The registry files can be downloaded again from the Union Registry page of the E
 
 ## Main results
 
-* Median Climate VaR (Market scenario): aviation 13.3%, cement 14.6%, shipping 1.5% of enterprise value. Cement rises from 5.7% at 50 EUR/t to 20.6% at 150 EUR/t; airlines barely move, because they pass most
-  of the allowance cost on and their remaining exposure is the SAF premium.
+* Median Climate VaR (Market scenario, EV-based): aviation 20.5%, cement 14.6%, shipping 1.5% of enterprise value (Jet2
+  excluded: its EV is distorted). Cement rises from 5.7% at 50 EUR/t to 20.6% at 150 EUR/t. Airlines move from 15.2% to
+  24.7%: the Climate VaR of airlines is mostly the SAF premium plus the share of allowances they cannot pass on.
 * Stranded assets (net carbon cost > 25% of EBITDA in a year before 2035): at 150 EUR/t five cement producers have a
-  probability above 50% (Buzzi 79%, crossing in 2032 on the median path); no airline above 35%.
-* Credit: carbon costs raise net debt / EBITDA by at most 0.3x at 150 EUR/t; no firm below a 3.0x covenant crosses it
-  with more than 3% probability.
-* Market-implied pass-through (weekly returns 2021-2026): aviation 0.90 (90% CI 0.87-0.93), close to ex-post estimates
-  of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.68-0.81), against 20-40% measured on cement prices.
-* Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 36%, Titan
-  31%, Heidelberg 26%), 21-38% for network airlines (Air France-KLM, Finnair, Lufthansa); 49% for the ferry operator DFDS; 4-7% for Ryanair and easyJet.
-* Test 1 (27 firms): theta = 1.87 (s.e. 1.23), uninformative (it was 1.17 with the previous log(1 - CVaR) transform,
-  which was wrong: see `src/valuation.py`). Pooled kappa = -0.23 (0.09).
-* Long/short high-minus-low Climate VaR: -4.8% a year since 2021 (t = -1.0) was computed with Jet2 in the high-exposure
-  leg although its EV-based score is meaningless; EV-based metrics are now left empty for Jet2, so rerun
-  `python main.py` (with the Bloomberg file) to refresh the long/short and `summary.json` entries that use weekly returns
-  and the draw diagnostics.
-* Robust to fat-tailed (Student-t) carbon-price shocks, energy factors, the 2018-2026 sample, discount rate 6-10% and firms
-  meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).
+  probability above 50% (Buzzi 79%, crossing in 2032 on the median path); the most exposed airline is Finnair (41%).
+* Credit: carbon costs raise net debt / EBITDA by at most 0.33x at 150 EUR/t; no firm below a 3.0x covenant crosses it
+  with more than 3.3% probability (Finnair).
+* Market-implied pass-through (weekly returns 2021-2026, firm-level estimates averaged with inverse-variance weights;
+  the pooled regression of the previous version gave 0.74 for cement and 1.08 for shipping): aviation 1.02 (about 1 on
+  ETS routes in ex-post studies), cement 0.73 (every cement firm above 0.55, against 20-40% measured on cement prices).
+  Shipping (1.08) is not identified: DFDS carries 96% of the weight and the other nine firms give 1.74 (s.e. 0.19).
+* Pricing gap (value resting on pass-through above the cost-model midpoint): median 24% of market cap in cement (Buzzi
+  35%, Titan 31%, Heidelberg 25%). For airlines the gap only measures how far our own assumed ranges (0.5-1.0) sit below
+  the market-implied value; it is not evidence of mispricing.
+* The Climate VaR depends on the pass-through assumed: at the market-implied value the net cost is about zero (airlines
+  -2.4%, cement -2.6%). If the Market scenario's mean price path (not its median) is pinned to the futures curve, the
+  cement median falls from 14.6% to 7.9% and no firm has a better-than-even stranding probability at the market path.
+* Test 1 (27 firms): theta = 1.67 (s.e. 1.08), uninformative. Pooled kappa = -0.23 (0.09), i.e. the firms our model sees
+  as most exposed do not fall when the EUA price rises.
+* Discount rate matters: the cement median is 21.1% at 6% and 10.8% at 10% (aviation figures are in
+  `results/tables/sensitivity.csv`).
+* Not refreshed here (they need the Bloomberg weekly file): long/short portfolio and the Student-t run for aviation.
+  Run `python main.py` to refresh `summary.json` entries that use weekly returns.
 
 ## Known limitations
 
