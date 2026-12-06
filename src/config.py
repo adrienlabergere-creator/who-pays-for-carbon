@@ -3,6 +3,7 @@
 Every number that is a modelling choice (and not data) lives here, with its source or its justification,
 so that a reader can change one assumption and rerun `python main.py`.
 """
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +12,33 @@ MAPPINGS = ROOT / "data" / "mappings"
 PROCESSED = ROOT / "data" / "processed"
 FIGURES = ROOT / "results" / "figures"
 TABLES = ROOT / "results" / "tables"
+PAPER_TABLES = ROOT / "paper" / "tables"
+QUICK_ROOT = ROOT / "results" / "quick"     # every output of `main.py --quick` goes here (git-ignored)
+TPI_DIR = RAW / "tpi"
+
+
+@dataclass(frozen=True)
+class OutputPaths:
+    """Where one pipeline run writes. The reference run writes to the versioned folders; a quick run writes
+    everything (intermediate data, tables, figures, LaTeX rows) under results/quick/ so it never overwrites them."""
+    processed: Path
+    tables: Path
+    figures: Path
+    paper_tables: Path
+
+    def all(self) -> tuple[Path, ...]:
+        return (self.processed, self.tables, self.figures, self.paper_tables)
+
+    def create(self) -> None:
+        for p in self.all():
+            p.mkdir(parents=True, exist_ok=True)
+
+
+def output_paths(quick: bool = False) -> OutputPaths:
+    if quick:
+        return OutputPaths(QUICK_ROOT / "processed", QUICK_ROOT / "tables", QUICK_ROOT / "figures",
+                           QUICK_ROOT / "paper_tables")
+    return OutputPaths(PROCESSED, TABLES, FIGURES, PAPER_TABLES)
 
 SEED = 42
 N_SIMS = 5_000
@@ -33,23 +61,24 @@ DISCOUNT_RATE_RANGE = (0.06, 0.10)
 # ICE EUA December futures, settlement of 3 Dec 2026 (Bloomberg CT, MO1 Comdty). The "Market" scenario is centred
 # on this curve (the market's own price for each year), extended after 2032 at the 2030-2032 growth rate.
 EUA_FUTURES_CURVE = {2026: 85.34, 2027: 88.54, 2028: 91.90, 2029: 95.49, 2030: 99.19, 2031: 102.99, 2032: 107.99}
-# The course asks for a 50-150 /t sensitivity. Each deterministic scenario moves linearly from the 2025 average
+# The fixed scenarios span 50-150 EUR/t in 2030. Each deterministic scenario moves linearly from the 2025 average
 # price to its 2030 level, then grows 2%/year. The "Market" scenario is a driftless lognormal random walk from the
-# latest observed price, i.e. the Lab 5 price model.
+# latest observed price.
 PRICE_SCENARIOS = {"Low (50 EUR/t in 2030)": 50.0,
                    "Central (100 EUR/t in 2030)": 100.0,
                    "High (150 EUR/t in 2030)": 150.0}
 POST_2030_PRICE_GROWTH = 0.02
-PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (Lab 5 estimate, kept as a cross-check)
+PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (kept as a cross-check)
 # Main volatility estimate: standard deviation of overlapping 52-week log changes of the EUA front-December future,
 # weekly Bloomberg data 2018-2026 (about 415 observations instead of 7 annual changes).
 
 # ---------------------------------------------------------------- regulation
-# CBAM: share of free allocation kept by CBAM sectors (cement), Regulation (EU) 2023/956, art. 31 / ETS Dir. art. 10a(1a)
+# CBAM: share of free allocation kept by CBAM sectors (cement),
+# Regulation (EU) 2023/956, art. 31 / ETS Dir. art. 10a(1a)
 CBAM_FREE_ALLOC_FACTOR = {2025: 1.0, 2026: 0.975, 2027: 0.95, 2028: 0.90, 2029: 0.775, 2030: 0.515,
                           2031: 0.39, 2032: 0.265, 2033: 0.14, 2034: 0.0, 2035: 0.0}
-# Maritime: share of verified emissions to surrender (40% for 2024, 70% for 2025, 100% from 2026)
-MARITIME_PHASE_IN = {2024: 0.40, 2025: 0.70}
+# Maritime: 100% of verified emissions are surrendered from 2026 (40% for 2024, 70% for 2025), so the
+# paid share is 1 over the whole simulation horizon.
 # Aviation: free allocation ends in 2026 (full auctioning); the 20 M SAF allowances are ignored.
 
 # FuelEU Maritime, Regulation (EU) 2023/1805: GHG-intensity reduction of the energy used on board vs 2020
@@ -108,11 +137,11 @@ NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
 # against a typical bank covenant.
 STRANDED_THRESHOLD = 0.25
 LEVERAGE_COVENANT = 3.0
-PRICE_SHOCKS = "normal"           # main: log-normal shocks with the empirical sigma; "student" = fat-tailed robustness
+PRICE_SHOCKS = "normal"           # default of exposure.run(price_shocks=...); "student" = fat-tailed robustness
                                   # (a Student-t fitted to one-year changes covers the one-year back-test better, but
                                   # its tails compound over ten years into implausible prices, >1,000 EUR/t in 2035)
 # Firm-specific decline from TPI targets (robustness): intensity CAGR 2025-2030 targeted, minus activity growth
-TPI_DECLINE = False              # set by main.py for the robustness run
+TPI_DECLINE = False              # default of exposure.run(tpi_decline=...); main.py passes True for the robustness run
 ACTIVITY_GROWTH = {"aviation": 0.03, "shipping": 0.02, "cement": 0.0}
 
 SHIPPING_SEGMENT = {"Maersk": "shipping_container", "Hapag-Lloyd": "shipping_container", "ZIM": "shipping_container",

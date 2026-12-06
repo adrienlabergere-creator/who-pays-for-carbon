@@ -3,14 +3,14 @@ import pandas as pd
 
 from . import config as C
 
-OUT = C.ROOT / "paper" / "tables"
+OUT = C.PAPER_TABLES      # default output folder; write_all(paths) can redirect it (quick runs)
 
 
 def _pct(x, d=1):
     return f"{100 * x:.{d}f}"
 
 
-def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame):
+def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame, out=OUT):
     """Company rows (cost/EBITDA 2030 and Climate VaR under Market, 50 and 150 EUR/t), laid out in two halves."""
     s = stage1[stage1["company"] != "Jet2"]
     piv = s.pivot_table(index=["sector", "company"], columns="scenario", values="cvar_p50")
@@ -32,12 +32,11 @@ def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame):
     left, right = cells[:cut], cells[cut:]
     n = max(len(left), len(right))
     left, right = left + [" & & & & "] * (n - len(left)), right + [" & & & & "] * (n - len(right))
-    rows = [f"{a} & {b} \\\\" for a, b in zip(left, right)]
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "exposure_rows.tex").write_text("\n".join(rows))
+    rows = [f"{a} & {b} \\\\" for a, b in zip(left, right, strict=True)]
+    (out / "exposure_rows.tex").write_text("\n".join(rows))
 
 
-def regression_table(reg: pd.DataFrame):
+def regression_table(reg: pd.DataFrame, out=OUT):
     names = {"z": r"$\log(1-\mathrm{CVaR})$ ($\theta$)",
              "z:C(sector)[aviation]": r"\quad $\theta$ aviation", "z:C(sector)[cement]": r"\quad $\theta$ cement",
              "z:C(sector)[shipping]": r"\quad $\theta$ shipping", "cost_ebitda": r"Net cost / EBITDA 2030",
@@ -61,10 +60,10 @@ def regression_table(reg: pd.DataFrame):
     for stat, fmt in [("N", "{:.0f}"), ("adj_R2", "{:.2f}")]:
         vals = [fmt.format(reg[(reg["model"] == m) & (reg["variable"] == stat)]["coef"].iloc[0]) for m in models]
         lines.append(("Observations" if stat == "N" else r"Adj. $R^2$") + " & " + " & ".join(vals) + r" \\")
-    (OUT / "regression_rows.tex").write_text("\n".join(lines))
+    (out / "regression_rows.tex").write_text("\n".join(lines))
 
 
-def sensitivity_table(sens: pd.DataFrame):
+def sensitivity_table(sens: pd.DataFrame, out=OUT):
     lab = {"baseline (8%)": "Baseline (r = 8\\%)", "discount 6%": "Discount rate 6\\%",
            "discount 10%": "Discount rate 10\\%"}
     rows = []
@@ -72,10 +71,10 @@ def sensitivity_table(sens: pd.DataFrame):
         rows.append(f"{lab.get(r['run'], r['run'])} & {r['theta']:.2f} & {r['p_value']:.2f} & "
                     f"{_pct(r['median_cvar_aviation'])} & {_pct(r['median_cvar_cement'])} & "
                     f"{_pct(r['median_cvar_shipping'])} \\\\")
-    (OUT / "sensitivity_rows.tex").write_text("\n".join(rows))
+    (out / "sensitivity_rows.tex").write_text("\n".join(rows))
 
 
-def kappa_table(k: pd.DataFrame):
+def kappa_table(k: pd.DataFrame, out=OUT):
     lab = {"all": "All firms", "aviation": "Aviation", "cement": "Cement", "shipping": "Shipping"}
     rows = []
     for _, r in k.iterrows():
@@ -83,10 +82,10 @@ def kappa_table(k: pd.DataFrame):
         name = lab.get(r["term"], r["term"]) + suffix
         p1 = "$<$0.001" if r["p_vs_1"] < 0.001 else f"{r['p_vs_1']:.3f}"
         rows.append(f"{name} & {r['kappa']:.2f} & ({r['se']:.2f}) & {r['p_vs_0']:.2f} & {p1} \\\\")
-    (OUT / "kappa_rows.tex").write_text("\n".join(rows))
+    (out / "kappa_rows.tex").write_text("\n".join(rows))
 
 
-def pass_through_table(ipt: pd.DataFrame, gap: pd.DataFrame):
+def pass_through_table(ipt: pd.DataFrame, gap: pd.DataFrame, out=OUT):
     """Market-implied pass-through by sector, against the literature range we assume, and the median pricing gap."""
     lit = {"aviation": "0.7--1 / 0.5--0.9", "cement": "0.2--0.4", "shipping": "0.4--1"}
     lab = {"aviation": "Aviation (P2P / network)", "cement": "Cement", "shipping": "Shipping"}
@@ -95,10 +94,10 @@ def pass_through_table(ipt: pd.DataFrame, gap: pd.DataFrame):
     for _, r in ipt.set_index("sector").loc[["aviation", "cement", "shipping"]].reset_index().iterrows():
         rows.append(f"{lab[r['sector']]} & {lit[r['sector']]} & {r['implied_pass_through']:.2f} & "
                     f"[{r['ci90_low']:.2f}, {r['ci90_high']:.2f}] & {_pct(med[r['sector']])} \\\\")
-    (OUT / "pass_through_rows.tex").write_text("\n".join(rows))
+    (out / "pass_through_rows.tex").write_text("\n".join(rows))
 
 
-def stranded_credit_table(stage1: pd.DataFrame, n=14):
+def stranded_credit_table(stage1: pd.DataFrame, n=14, out=OUT):
     """Stranded-asset indicator and credit exposure for the most exposed firms (ranked by P(stranded) at 150 EUR/t)."""
     sc = {"Low (50 EUR/t in 2030)": "lo", "Market": "mk", "High (150 EUR/t in 2030)": "hi"}
     s = stage1[stage1["scenario"].isin(sc)].assign(sc=lambda x: x["scenario"].map(sc))
@@ -114,16 +113,21 @@ def stranded_credit_table(stage1: pd.DataFrame, n=14):
         levtxt = "--" if pd.isna(ln) else f"{ln:.1f}x $\\to$ {l30:.1f}x"
         rows.append(f"{c} & {sector[c].capitalize()} & {_pct(p.loc[c, 'lo'], 0)} & {_pct(p.loc[c, 'mk'], 0)} & "
                     f"{_pct(p.loc[c, 'hi'], 0)} & {y} & {levtxt} \\\\")
-    (OUT / "stranded_rows.tex").write_text("\n".join(rows))
+    (out / "stranded_rows.tex").write_text("\n".join(rows))
 
 
-def write_all():
-    stage1 = pd.read_csv(C.TABLES / "stage1_exposure.csv")
-    mis = pd.read_csv(C.TABLES / "mispricing.csv")
-    reg = pd.read_csv(C.TABLES / "regressions.csv")
-    exposure_table(stage1, mis)
-    regression_table(reg)
-    sensitivity_table(pd.read_csv(C.TABLES / "sensitivity.csv"))
-    kappa_table(pd.read_csv(C.TABLES / "carbon_beta_kappa.csv"))
-    stranded_credit_table(stage1)
-    pass_through_table(pd.read_csv(C.TABLES / "implied_pass_through.csv"), pd.read_csv(C.TABLES / "pricing_gap.csv"))
+def write_all(paths=None):
+    """Write every LaTeX row file from the result CSVs of `paths` (config.OutputPaths, reference by default)."""
+    paths = paths or C.output_paths()
+    tables, out = paths.tables, paths.paper_tables
+    out.mkdir(parents=True, exist_ok=True)
+    stage1 = pd.read_csv(tables / "stage1_exposure.csv")
+    mis = pd.read_csv(tables / "mispricing.csv")
+    reg = pd.read_csv(tables / "regressions.csv")
+    exposure_table(stage1, mis, out=out)
+    regression_table(reg, out=out)
+    sensitivity_table(pd.read_csv(tables / "sensitivity.csv"), out=out)
+    kappa_table(pd.read_csv(tables / "carbon_beta_kappa.csv"), out=out)
+    stranded_credit_table(stage1, out=out)
+    pass_through_table(pd.read_csv(tables / "implied_pass_through.csv"), pd.read_csv(tables / "pricing_gap.csv"),
+                       out=out)

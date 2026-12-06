@@ -29,3 +29,11 @@ __pycache__/
 # Bloomberg data: licensed, not redistributed (see README)
 data/raw/bloomberg_export_*.xlsx
 data/raw/tpi/
+
+# Outputs of `python main.py --quick` (never versioned)
+results/quick/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.streamlit/secrets.toml

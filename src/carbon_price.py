@@ -1,4 +1,4 @@
-"""EU ETS price history and simulated price paths (reuses the Lab 5 price model)."""
+"""EU ETS price history and simulated price paths."""
 import numpy as np
 import pandas as pd
 
@@ -6,9 +6,11 @@ from . import config as C
 
 
 def load_prices() -> pd.DataFrame:
-    """Daily EU ETS primary-market price from ICAP -> yearly mean, plus the last observed price."""
-    f = next(C.RAW.glob("icap-graph-price-data-*.csv"))
-    icap = pd.read_csv(f, header=1)
+    """Daily EU ETS primary-market price from ICAP (one row per day, with its year)."""
+    files = sorted(C.RAW.glob("icap-graph-price-data-*.csv"))
+    if not files:
+        raise FileNotFoundError(f"ICAP price file missing: expected {C.RAW / 'icap-graph-price-data-*.csv'}")
+    icap = pd.read_csv(files[-1], header=1)
     daily = pd.DataFrame({"date": pd.to_datetime(icap["Date"]),
                           "price": icap.iloc[:, 4].fillna(icap.iloc[:, 9])}).dropna()   # until 2018 / from 2019
     daily["year"] = daily["date"].dt.year
@@ -40,7 +42,8 @@ def calibrate():
     # Student-t fitted (location 0) to the same 52-week log changes, for the fat-tailed robustness run
     from scipy.stats import t as student
     t_df, _, t_scale = student.fit(np.log(eua).diff(52).dropna().to_numpy(), floc=0)
-    return {"t_df": float(max(t_df, 2.5)), "t_scale": float(t_scale),"annual": annual, "sigma": sigma, "sigma_annual_changes": sigma_annual_changes,
+    return {"t_df": float(max(t_df, 2.5)), "t_scale": float(t_scale), "annual": annual, "sigma": sigma,
+            "sigma_annual_changes": sigma_annual_changes,
             "sigma_weekly_scaled": sigma_weekly_scaled, "n_52w": int(np.log(eua).diff(52).notna().sum()),
             "p_base": annual.loc[C.BASE_YEAR], "p_last": float(eua.iloc[-1]), "last_date": eua.index[-1],
             "eua_weekly": eua}
@@ -58,9 +61,14 @@ def scenario_centre(level_2030: float, p_start: float, years: np.ndarray) -> np.
     return np.array(out)
 
 
-def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict) -> tuple[np.ndarray, np.ndarray]:
+def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict,
+                   shocks: str | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Return (years, prices[n, T]). Log-normal shocks with the post-2018 volatility, cumulated over time
-    (a random walk in logs around the scenario centre, so the spread widens with the horizon)."""
+    (a random walk in logs around the scenario centre, so the spread widens with the horizon).
+    shocks: "normal" (main) or "student" (fat-tailed robustness); None uses config.PRICE_SHOCKS."""
+    shocks = C.PRICE_SHOCKS if shocks is None else shocks
+    if shocks not in ("normal", "student"):
+        raise ValueError(f"unknown price shock distribution: {shocks!r}")
     years = np.arange(C.FIRST_YEAR, C.LAST_YEAR + 1)
     if scenario == "Market":
         centre = futures_curve(years)                          # the market's own forward price for each year
@@ -69,13 +77,13 @@ def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict) -
     # random walk in logs: the variance grows with the time to each December (1 month for Dec 2026)
     horizon = (years - C.FIRST_YEAR) + 1 / 12
     step_var = np.diff(np.concatenate([[0.0], horizon]))
-    if C.PRICE_SHOCKS == "student":
+    if shocks == "student":
         z = rng.standard_t(cal["t_df"], size=(n, len(years))) * cal["t_scale"]
     else:
         z = rng.normal(0.0, 1.0, size=(n, len(years))) * cal["sigma"]
-    shocks = (z * np.sqrt(step_var)[None, :]).cumsum(axis=1)
+    log_dev = (z * np.sqrt(step_var)[None, :]).cumsum(axis=1)
     # mean-zero in logs means the median path follows the centre
-    return years, centre[None, :] * np.exp(shocks)
+    return years, centre[None, :] * np.exp(log_dev)
 
 
 def scenario_names():
@@ -83,10 +91,11 @@ def scenario_names():
 
 
 def backtest(min_weeks=104, horizon=52, level=0.90):
-    """Out-of-sample check of the price model (Lab 5 back-test on weekly data): at each week t, the model predicts
+    """Out-of-sample check of the price model (back-test on weekly data): at each week t, the model predicts
     a log-normal 52-week-ahead distribution centred on the current price with the volatility estimated on data up to
     t only. Returns the share of realised prices inside the central 90% interval and inside the 50% interval."""
-    from scipy.stats import norm, t as student
+    from scipy.stats import norm
+    from scipy.stats import t as student
     lp = np.log(weekly_eua())
     hits = {"normal": ([], []), "student": ([], [])}
     for t in range(min_weeks, len(lp) - horizon):

@@ -3,7 +3,7 @@
 Semester project for *Research and Emerging Topics in Data Science: Climate Risks* (AIDAMS, CentraleSupélec / ESSEC, Fall 2026).
 Team: Adrien Labergere, Oscar Moulet, Lucas Magret Delord, Louis Bettelli. Role: **Climate Risk Analyst (finance / quant)**.
 
-**Project page (interactive figures):** https://adrienlabergere-creator.github.io/who-pays-for-carbon/ · **Paper:** [`paper/main.pdf`](paper/main.pdf)
+**Project site (interactive figures and explorer):** https://who-pays-for-carbon.streamlit.app · **Paper:** [`paper/main.pdf`](paper/main.pdf)
 
 > **Research question.** Does the market price carbon-transition risk across sectors, and where does it not? The key
 > quantity is the pass-through: the share of the carbon cost that firms recover from customers. We measure each firm's
@@ -14,21 +14,56 @@ Carmakers, announced in the project definition, were left out: their CO2 fines d
 
 ## Quick start
 
+Requirements: Python 3.10 to 3.13.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python main.py            # full run, about 1 minute
-python main.py --quick    # fewer simulations, for a fast check
+pip install -r requirements-lock.txt                    # exact versions (or requirements.txt for ranges)
+python main.py --check-data    # checks every input file, sheet, column and mapping; computes nothing
+python main.py                 # full pipeline, about 1 minute
+python main.py --quick         # reduced run, written to results/quick/ (git-ignored)
+streamlit run app/streamlit_app.py   # the project site, on http://localhost:8501
+python -m pytest               # tests (no private data needed: market data are synthetic)
+ruff check . && ruff format --check .
 ```
 
-`main.py` is the single entry point. It rebuilds everything in `data/processed/`, `results/tables/`,
-`results/figures/` and `paper/tables/` from the raw files. The seed is fixed (`src/config.py`), so the numbers in the
-paper are reproduced exactly.
+`main.py` is the single entry point. It rewrites `data/processed/`, `results/tables/`, `results/figures/` and
+`paper/tables/`. The seed is fixed (`src/config.py`), so the same inputs give the same numbers.
+
+* **Viewing** the results needs nothing but the repository: they are committed (`results/tables`, `results/figures`,
+  `paper/main.pdf`), and the site reads them.
+* **Recomputing** needs the licensed Bloomberg export in `data/raw/` (see "Input data"); TPI is optional (without
+  it the TPI robustness run is skipped). Recomputing does not recompile the PDF: compile `paper/main.tex` after a
+  run (the LaTeX rows in `paper/tables/` are updated by it).
+
+| File | Content |
+|---|---|
+| `requirements.txt` | Pipeline dependencies (version ranges) |
+| `app/requirements.txt` | Site dependencies, pinned (installed by Streamlit Community Cloud) |
+| `requirements-dev.txt` | Both, plus pytest and ruff |
+| `requirements-lock.txt` | Exact versions of everything; installed by the CI |
+| `pyproject.toml` | Configuration of ruff and pytest |
+
+## Project site
+
+The project site is a Streamlit app (`app/streamlit_app.py`), deployed on Streamlit Community Cloud at
+https://who-pays-for-carbon.streamlit.app. It follows the paper: overview with the main figure, data, method with
+the equations, an explorer of the exposure results (filters by sector, company and scenario, intervals, CSV
+export), what share prices imply (implied pass-through, carbon betas, pricing gap and a calculator for one
+company's bill), conclusions and limitations, and the paper itself with its citation.
+
+* Every number comes from `results/tables/*.csv`, `summary.json`, `data/mappings/universe.csv`, the registry
+  columns of `data/processed/companies.csv`, or the assumptions in `src/config.py`; no figure is typed into the
+  interface. Interpretive sentences are shown only when the results support them (`_reading` in `app/steps.py`).
+* The pipeline is never run by the site, and raw licensed files are never read or offered for download.
+* A missing or malformed result file produces an explicit message on the page concerned; nothing is invented.
+* `docs/index.html` (GitHub Pages) redirects to the site.
 
 ## Pipeline
 
 | Step | Module | What it does |
 |---|---|---|
+| 0 | `src/inputs.py` | Checks files, sheets and columns, then identifiers, matches between tables and finite values, before anything is written (`python main.py --check-data`). |
 | 1 | `src/data_processing.py`, `src/uk_ets.py`, `src/tpi.py` | Reads the EU ETS and UK ETS registry files, recovers complete 2025 emissions, maps accounts to listed groups (`data/mappings/operator_to_company.csv`), joins Bloomberg market data (EUR) and TPI company targets. |
 | 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
 | 2 | `src/carbon_price.py` | EUA price model: log-normal random walk with the volatility of 52-week changes of the EUA future (Student-t shocks as a robustness check), centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
@@ -55,7 +90,8 @@ rate, scenarios) are in `src/config.py`.
 
 FX: ECB reference rates of 3 December 2026 (`src/config.py`).
 
-**Bloomberg and TPI data are not in the public repository** (Bloomberg's terms do not allow redistribution). To rerun the pipeline,
+**Bloomberg and TPI data are not in the public repository** (Bloomberg's terms do not allow redistribution).
+Bloomberg is required to recompute; TPI is optional. To rerun the pipeline,
 put `bloomberg_export_2026-12-04.xlsx` in `data/raw/`: it is produced by `data/bloomberg_request.xlsx` on any Bloomberg
 terminal (Refresh, paste as values, save). The derived results are committed in `results/`.
 The registry files can be downloaded again from the Union Registry page of the European Commission (climate.ec.europa.eu).

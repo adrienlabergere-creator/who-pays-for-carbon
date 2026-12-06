@@ -1,0 +1,31 @@
+# Checks that run without the licensed data (Bloomberg, TPI): lint, tests (which use synthetic market data)
+# and the input check, which must report the missing Bloomberg file clearly.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install (exact versions)
+        run: pip install -r requirements-lock.txt
+      - name: Lint and format check
+        run: ruff check . && ruff format --check .
+      - name: Tests
+        run: python -m pytest
+      - name: Input check reports the missing licensed file
+        run: |
+          set +e
+          python main.py --check-data > check.log 2>&1
+          status=$?
+          cat check.log
+          test $status -ne 0 && grep -q "bloomberg_export" check.log
