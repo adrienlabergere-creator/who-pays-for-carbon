@@ -237,7 +237,10 @@ def main(quick=False):
 
     log.info("2/5 Stage 1: Monte Carlo of carbon costs ...")
     stage1_tab, draws, cal = stage1(companies, size)
-    stage1_tab.to_csv(paths.tables / "stage1_exposure.csv", index=False)
+    # Flag firms whose enterprise value is distorted (Jet2: customer prepayments counted as cash). Their EV-based
+    # Climate VaR is kept for completeness but is not meaningful; the paper, figures and regressions exclude them.
+    stage1_tab.assign(ev_distorted=stage1_tab["company"].isin(C.EXCLUDE_FROM_REGRESSION)).to_csv(
+        paths.tables / "stage1_exposure.csv", index=False)
 
     log.info("3/5 Stage 2: pricing test and mispricing scores ...")
     test = pricing_test(companies, stage1_tab, draws, cal, size, paths)

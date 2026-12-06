@@ -16,7 +16,7 @@ __pycache__/
 .vscode/
 .idea/
 
-# Secrets (API keys for the optional LLM part)
+# Secrets
 .env
 
 # LaTeX build files
