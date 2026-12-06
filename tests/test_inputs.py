@@ -71,3 +71,17 @@ def test_validation_catches_unknown_sector_and_unmapped_company():
     mp = pd.DataFrame({"company": ["A", "Z"], "sector": ["cement", "cement"]})
     text = "\n".join(inputs.validate_mappings(uni, mp).errors)
     assert "steel" in text and "'Z'" in text and "'B'" in text
+
+
+def test_main_checks_mappings_before_writing(tmp_path, synthetic_raw, isolated_outputs, monkeypatch):
+    """`make run` stops on an inconsistent mapping, as `make check-data` does."""
+    mappings = tmp_path / "mappings"
+    mappings.mkdir()
+    uni = pd.read_csv(C.MAPPINGS / "universe.csv")
+    uni.loc[0, "sector"] = "steel"
+    uni.to_csv(mappings / "universe.csv", index=False)
+    pd.read_csv(C.MAPPINGS / "operator_to_company.csv").to_csv(mappings / "operator_to_company.csv", index=False)
+    monkeypatch.setattr(C, "MAPPINGS", mappings)
+    with pytest.raises(inputs.InputError, match="steel"):
+        main.main(quick=True)
+    assert not isolated_outputs.exists()

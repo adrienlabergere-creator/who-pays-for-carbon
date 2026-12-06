@@ -27,7 +27,7 @@ No activation is needed: every `make` command calls `.venv/bin/python` directly.
 |---|---|
 | `make help` | List the commands (also what `make` alone does) |
 | `make setup` | Create `.venv` and install the locked versions (`make setup PYTHON=python3.12` to choose the interpreter) |
-| `make check-data` | Check every input file, sheet and column, then the assembled company table; computes and writes nothing |
+| `make check-data` | Check every input file, sheet and column, the mappings, then the assembled company table; computes and writes nothing |
 | `make quick` | Reduced run (1,000 draws instead of 5,000, fewer bootstrap draws). Everything it writes (intermediate data, tables, figures, LaTeX rows) goes to `results/quick/`, which is git-ignored: the reference results are never overwritten |
 | `make run` | Full pipeline (about 1 minute). Rewrites `data/processed/`, `results/tables/`, `results/figures/` and `paper/tables/` |
 | `make test` | Automated tests (they need no private data: market data are replaced by a synthetic file) |
@@ -68,14 +68,20 @@ The scientific modules of `src/` are lint-checked but keep their original layout
 
 ## Streamlit app (guided tour)
 
+Languages: the code, this README and the paper are in English; the app interface (a requirement for its
+audience) and the review notes `NOTES_SCIENTIFIQUES.md` are in French, keeping the English technical terms
+(Climate VaR, pass-through, carbon beta).
+
 `app/streamlit_app.py` is a guided tour in six numbered steps (in French): the question, the data, the method,
 an explorer of the results (filters by sector, company and scenario, interactive charts with their intervals,
 CSV export of the filtered rows), the conclusions and limits, and the paper (`paper/main.pdf`, embedded, with a
 download button and a link to the online copy as a fallback).
 
 * Every number comes from `results/tables/*.csv`, `summary.json`, `data/mappings/universe.csv`, the registry
-  columns of `data/processed/companies.csv`, or the assumptions in `src/config.py`; nothing is typed into the
-  interface. Only the scenarios present in `stage1_exposure.csv` are offered, and nothing is interpolated.
+  columns of `data/processed/companies.csv`, or the assumptions in `src/config.py`; no figure is typed into the
+  interface. The explanatory text is written by hand; the few interpretive sentences of the conclusions page are
+  shown only when the results support them (conditions in `app/steps.py`, e.g. `_reading`). Only the scenarios
+  present in `stage1_exposure.csv` are offered, and nothing is interpolated.
 * The pipeline is never run by the app. Files are read through `st.cache_data` with the file's modification
   time and size in the cache key, so a new `make run` is picked up on the next interaction.
 * A missing or malformed result file produces an explicit message on the page concerned; nothing is invented.
@@ -128,7 +134,8 @@ rate, scenarios) are in `src/config.py`.
 
 FX: ECB reference rates of 3 December 2026 (`src/config.py`).
 
-**Bloomberg and TPI data are not in the public repository** (required: Bloomberg; optional: TPI) (Bloomberg's terms do not allow redistribution). To rerun the pipeline,
+**Bloomberg and TPI data are not in the public repository** (Bloomberg's terms do not allow redistribution).
+Bloomberg is required to recompute; TPI is optional. To rerun the pipeline,
 put `bloomberg_export_2026-12-04.xlsx` in `data/raw/`: it is produced by `data/bloomberg_request.xlsx` on any Bloomberg
 terminal (Refresh, paste as values, save). The derived results are committed in `results/`.
 The registry files can be downloaded again from the Union Registry page of the European Commission (climate.ec.europa.eu).
@@ -166,7 +173,6 @@ The registry files can be downloaded again from the Union Registry page of the E
 
 Points found while reviewing the code (none changes the results as committed) are listed in
 [`NOTES_SCIENTIFIQUES.md`](NOTES_SCIENTIFIQUES.md).
-
 
 Anything that makes high-exposure firms gain when the EUA rises (activity, CBAM protection) is read as pass-through: an
 event study on ETS and CBAM announcements would isolate it. No demand response to higher prices; static EBITDA and EV;

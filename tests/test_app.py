@@ -116,3 +116,14 @@ def test_app_report_page_offers_the_pdf():
     assert at.title[0].value == "Lire le rapport"
     assert len(at.get("download_button")) == 1
     assert any("ne recompile pas le PDF" in i.value for i in at.info)
+
+
+def test_interpretation_is_conditional():
+    from app.steps import _reading
+
+    pt = R.read_table("pass_through")
+    summ = R.read_summary()
+    assert _reading(pt, summ) is not None  # supported by the versioned results
+    low = pt.assign(ci90_low=0.2)
+    assert _reading(low, summ) is None  # no claim once a sector's implied pass-through is low
+    assert _reading(pt, {**summ, "kappa_p_vs_1": 0.5}) is None

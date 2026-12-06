@@ -217,7 +217,7 @@ def main(quick=False):
     paths = C.output_paths(quick)
 
     log.info("0/5 Checking inputs ...")
-    report = inputs.check_files()
+    report = inputs.preflight()  # files, columns and mappings
     for note in report.notes:
         log.info("    note: %s", note)
     report.raise_if_errors()
