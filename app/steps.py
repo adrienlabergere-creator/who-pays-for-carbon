@@ -460,7 +460,11 @@ def _filters(stage1: pd.DataFrame):
         )
     with c3:
         scenario = st.selectbox("Scénario de prix", scenarios, format_func=R.scenario_label, key="f_scenario")
-    st.caption("Seuls les scénarios réellement simulés sont proposés. Aucune valeur n'est interpolée entre eux.")
+    st.caption(
+        "Seuls les scénarios réellement simulés sont proposés. Aucune valeur n'est interpolée entre eux. "
+        + ", ".join(C.EXCLUDE_FROM_REGRESSION)
+        + " n'est pas affiché, comme dans le rapport : sa valeur d'entreprise n'est pas comparable."
+    )
     return sectors, [c for c in companies if c in comp_opts], scenario
 
 
@@ -501,6 +505,8 @@ def step_explore() -> None:
     stage1 = table("stage1")
     if stage1 is None:
         return
+    excluded = list(C.EXCLUDE_FROM_REGRESSION)
+    stage1 = stage1[~stage1["company"].isin(excluded)]
     sectors, companies, scenario = _filters(stage1)
     if not sectors:
         st.info("Choisissez au moins un secteur.")
@@ -693,7 +699,7 @@ def _pass_through_tab(sectors, companies) -> None:
     )
     if gap is None:
         return
-    g = gap[gap["sector"].isin(sectors)]
+    g = gap[gap["sector"].isin(sectors) & ~gap["company"].isin(list(C.EXCLUDE_FROM_REGRESSION))]
     if companies:
         g = g[g["company"].isin(companies)]
     if g.empty:
