@@ -16,7 +16,7 @@ import streamlit as st  # noqa: E402
 from app.steps import AUTHORS, REPO, STEPS  # noqa: E402
 from app.theme import CSS  # noqa: E402
 
-st.set_page_config(page_title="Who pays for carbon?", page_icon="📄", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="Who pays for carbon?", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
 
 LABELS = [name for name, _ in STEPS]
@@ -39,21 +39,19 @@ def _go(delta: int) -> None:
     st.session_state["nav"] = LABELS[min(max(i, 0), len(LABELS) - 1)]
 
 
-with st.sidebar:
-    st.markdown("### Who pays for carbon?")
-    st.caption("Climate exposure and market-implied pass-through in European aviation, cement and shipping.")
-    st.radio("Contents", LABELS, key="nav")
-    st.divider()
-    st.caption(AUTHORS)
-    st.caption("AIDAMS, CentraleSupélec – ESSEC · Research and Emerging Topics in Data Science: Climate Risks, 2026")
-    st.caption(f"[Code, data and paper on GitHub]({REPO})")
+st.markdown(
+    '<div class="mast"><span class="brand">Who pays for carbon?</span>'
+    f'<span class="meta">AIDAMS · Climate Risks · 2026 · <a href="{REPO}">GitHub</a></span></div>',
+    unsafe_allow_html=True,
+)
+st.radio("Contents", LABELS, key="nav", horizontal=True, label_visibility="collapsed")
 
 index = LABELS.index(st.session_state["nav"])
 st.query_params["page"] = str(index + 1)
 
 STEPS[index][1]()
 
-st.divider()
+st.write("")
 prev_col, mid_col, next_col = st.columns([1, 2, 1])
 with prev_col:
     if index > 0:
@@ -66,3 +64,8 @@ with mid_col:
 with next_col:
     if index < len(STEPS) - 1:
         st.button(f"{STEPS[index + 1][0]} →", on_click=_go, args=(1,), key="next", type="primary", width="stretch")
+st.markdown(
+    f'<div class="sitefoot"><span>{AUTHORS}</span><span>AIDAMS, CentraleSupélec – ESSEC · Research and Emerging '
+    "Topics in Data Science: Climate Risks · December 2026</span></div>",
+    unsafe_allow_html=True,
+)

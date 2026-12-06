@@ -78,7 +78,7 @@ def _plot(fig: go.Figure, height: int = 420) -> None:
 
 
 def _header(kicker: str, title: str) -> None:
-    st.markdown(f'<div class="kicker">{kicker}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="pagehead"><div class="kicker">{kicker}</div></div>', unsafe_allow_html=True)
     st.title(title)
 
 
@@ -186,16 +186,20 @@ GLOSSARY = [
 
 
 def step_overview() -> None:
-    _header(
-        "Research project · Climate Risks · AIDAMS, CentraleSupélec – ESSEC · December 2026", "Who pays for carbon?"
-    )
-    st.markdown(
-        '<p class="lead" style="font-style:italic;margin-top:-0.6rem">Climate exposure and market-implied '
-        "pass-through in European hard-to-abate sectors</p>"
-        f'<p class="authors">{AUTHORS}</p>',
-        unsafe_allow_html=True,
-    )
-    c1, c2, _ = st.columns([1, 1, 2])
+    who = "".join(f"<span>{a}</span>" for a in AUTHORS.split(" · "))
+    with st.container(key="hero"):
+        st.markdown(
+            '<div class="kicker">Research project · Climate Risks · AIDAMS, CentraleSupélec – ESSEC · December 2026'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.title("Who pays for carbon?")
+        st.markdown(
+            '<div class="sub">Climate exposure and market-implied pass-through in European hard-to-abate '
+            f'sectors</div><div class="who">{who}</div>',
+            unsafe_allow_html=True,
+        )
+    _, c1, c2, _ = st.columns([1, 1, 1, 1])
     pdf = R.PAPER_PDF if R.PAPER_PDF.exists() else None
     if pdf is not None:
         c1.download_button(
@@ -1107,7 +1111,7 @@ STEPS: list[tuple[str, Callable[[], None]]] = [
     ("Data", step_data),
     ("Method", step_method),
     ("Exposure", step_exposure),
-    ("What share prices imply", step_market),
-    ("Conclusions and limitations", step_conclusions),
+    ("Share prices", step_market),
+    ("Conclusions", step_conclusions),
     ("Paper", step_report),
 ]
