@@ -61,9 +61,9 @@ DISCOUNT_RATE_RANGE = (0.06, 0.10)
 # ICE EUA December futures, settlement of 3 Dec 2026 (Bloomberg CT, MO1 Comdty). The "Market" scenario is centred
 # on this curve (the market's own price for each year), extended after 2032 at the 2030-2032 growth rate.
 EUA_FUTURES_CURVE = {2026: 85.34, 2027: 88.54, 2028: 91.90, 2029: 95.49, 2030: 99.19, 2031: 102.99, 2032: 107.99}
-# The fixed scenarios span 50-150 EUR/t in 2030. Each deterministic scenario moves linearly from the 2025 average
-# price to its 2030 level, then grows 2%/year. The "Market" scenario is a driftless lognormal random walk from the
-# latest observed price.
+# The fixed scenarios span 50-150 EUR/t in 2030. Each deterministic scenario moves linearly from the 2026 futures
+# price (first entry of the curve above) to its 2030 level, then grows 2%/year. The "Market" scenario is a driftless
+# lognormal random walk from the latest observed price.
 PRICE_SCENARIOS = {"Low (50 EUR/t in 2030)": 50.0,
                    "Central (100 EUR/t in 2030)": 100.0,
                    "High (150 EUR/t in 2030)": 150.0}
@@ -137,6 +137,10 @@ NETWORK_CARRIERS = ["Lufthansa", "Air France-KLM", "IAG", "Finnair"]
 # against a typical bank covenant.
 STRANDED_THRESHOLD = 0.25
 LEVERAGE_COVENANT = 3.0
+# False: the median path follows the centre (log shocks have mean zero), so the MEAN price is above the futures curve
+# by exp(sigma^2 T / 2). True: shocks are corrected so that the mean path equals the centre (martingale-consistent
+# "Market" scenario). The reference run uses False; True is reported as a sensitivity.
+PRICE_MEAN_CORRECTION = False
 PRICE_SHOCKS = "normal"           # default of exposure.run(price_shocks=...); "student" = fat-tailed robustness
                                   # (a Student-t fitted to one-year changes covers the one-year back-test better, but
                                   # its tails compound over ten years into implausible prices, >1,000 EUR/t in 2035)

@@ -135,7 +135,7 @@ def pricing_test(d: pd.DataFrame, mis: pd.DataFrame, theta: float, out_dir=None)
             ax.annotate(c, (100 * x[c], 100 * yv[c]), fontsize=5.2, color=MUTED, xytext=(3, 3),
                         textcoords="offset points")
     ax.axhline(0, color=MUTED, lw=0.6)
-    ax.set_xlabel("log(1 - Climate VaR) minus sector mean (x100)")
+    ax.set_xlabel("-log(1 + Climate VaR) minus sector mean (x100)")
     ax.set_ylabel("Valuation residual (log pts x100)")
     ax.set_title("Is the carbon bill in the multiple?", loc="left")
     ax.legend(fontsize=5.2, loc="upper left", ncol=1, framealpha=0.9, frameon=True, edgecolor="white")

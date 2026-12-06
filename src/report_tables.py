@@ -37,7 +37,7 @@ def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame, out=OUT):
 
 
 def regression_table(reg: pd.DataFrame, out=OUT):
-    names = {"z": r"$\log(1-\mathrm{CVaR})$ ($\theta$)",
+    names = {"z": r"$-\log(1+\mathrm{CVaR})$ ($\theta$)",
              "z:C(sector)[aviation]": r"\quad $\theta$ aviation", "z:C(sector)[cement]": r"\quad $\theta$ cement",
              "z:C(sector)[shipping]": r"\quad $\theta$ shipping", "cost_ebitda": r"Net cost / EBITDA 2030",
              "lev": "Net debt / EBITDA", "growth": "Sales growth fcst", "europe_hq": "European HQ",
