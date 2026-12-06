@@ -86,7 +86,8 @@ def simulate_paths(scenario: str, n: int, rng: np.random.Generator, cal: dict,
         z = rng.normal(0.0, 1.0, size=(n, len(years))) * cal["sigma"]
     log_dev = (z * np.sqrt(step_var)[None, :]).cumsum(axis=1)
     # mean-zero in logs means the median path follows the centre (the mean path is then above it)
-    if mean_correction and shocks == "normal":
+    # (the correction applies to the Market scenario only: the 50/100/150 scenarios are defined by their centre)
+    if mean_correction and scenario == "Market" and shocks == "normal":
         log_dev = log_dev - 0.5 * cal["sigma"] ** 2 * np.cumsum(step_var)[None, :]     # mean path = centre
     return years, centre[None, :] * np.exp(log_dev)
 

@@ -239,3 +239,27 @@ def pricing_gap_chart(gap: pd.DataFrame, out_dir=None):
     ax.set_title("Value the market adds back through pass-through", loc="left")
     ax.legend(fontsize=5.5, loc="lower right", frameon=True, framealpha=0.9, edgecolor="white")
     _save(fig, "fig9_pricing_gap", out_dir)
+
+@_styled
+def firm_pass_through_chart(firms: pd.DataFrame, sector_est: pd.DataFrame, out_dir=None):
+    """Firm-level market-implied pass-through (90% CI, axis clipped at -0.5 / 3): who carries each sector estimate."""
+    d = firms.assign(o=firms["sector"].map({"aviation": 0, "cement": 1, "shipping": 2})) \
+        .sort_values(["o", "weight_in_sector"], ascending=[True, False]).reset_index(drop=True)
+    d["company"] = d["company"].replace({"d'Amico International Shipping": "d'Amico",
+                                         "Wallenius Wilhelmsen": "Wallenius Wilh."})
+    fig, ax = plt.subplots(figsize=(3.45, 3.9))
+    for i, r in d.iterrows():
+        col, mk = SECTOR_STYLE[r["sector"]]
+        lo, hi = r["pi"] - 1.645 * r["pi_se"], r["pi"] + 1.645 * r["pi_se"]
+        ax.hlines(i, max(lo, -0.5), min(hi, 3.0), color=col, lw=1.4, alpha=0.6)
+        ax.scatter(min(max(r["pi"], -0.5), 3.0), i, color=col, marker=mk, s=12 + 160 * r["weight_in_sector"],
+                   zorder=3, edgecolor="white", linewidth=0.6)
+    ax.set_yticks(range(len(d)))
+    ax.set_yticklabels(d["company"], fontsize=5.2)
+    ax.invert_yaxis()
+    ax.axvspan(0.2, 0.4, color="#f47230", alpha=0.10, lw=0)
+    ax.axvline(1, color=MUTED, lw=0.8, ls="--")
+    ax.set_xlim(-0.5, 3.0)
+    ax.set_xlabel("Firm-level implied pass-through (marker size = weight)")
+    ax.set_title("Who carries the sector estimates", loc="left")
+    _save(fig, "fig10_firm_pass_through", out_dir)
