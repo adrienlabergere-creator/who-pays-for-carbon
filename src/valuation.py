@@ -1,12 +1,15 @@
 """Stage 2: does the market price the carbon exposure, and which companies look mispriced?
 
-Test. If the market fully priced the carbon bill, a company's enterprise value would be its "carbon-free" value
-times (1 - Climate VaR). In logs:  log(EV/EBITDA)_i = controls_i + theta * log(1 - CVaR_i) + e_i,
-with theta = 1 under full pricing and theta = 0 if the market ignores the cost. Controls: sector fixed effects,
+Test. Climate VaR is the present value of net carbon costs divided by the OBSERVED enterprise value. If the market
+fully priced the bill, EV = EV_free - PV, so EV_free = EV (1 + CVaR) and EV / EV_free = 1 / (1 + CVaR). In logs:
+    log(EV/EBITDA)_i = controls_i + theta * z_i + e_i,   z_i = -log(1 + CVaR_i),
+with theta = 1 under full pricing and theta = 0 if the market ignores the cost. (An earlier version used
+log(1 - CVaR), which is the right transform only if CVaR is measured against the carbon-free value; it is undefined
+for CVaR >= 1 and understates the adjustment.) Controls: sector fixed effects,
 net debt / EBITDA, analysts' 3-year revenue growth forecast, European headquarters.
 
 Mispricing score (sector-neutral, in log points of the multiple):
-    MS_i = residual of the controls-only model_i - (z_i - mean of z in the sector),  z_i = log(1 - CVaR_i)
+    MS_i = residual of the controls-only model_i - (z_i - mean of z in the sector),  z_i = -log(1 + CVaR_i)
 MS > 0: the company trades richer than its peers and controls justify once its above-average carbon bill is
 deducted (short candidate); MS < 0: cheaper (long candidate). MS is computed for every Monte Carlo draw of the
 Climate VaR, which gives it an interval.
@@ -36,13 +39,13 @@ def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market", mu
     d["y"] = np.log(d[multiple])
     d["lev"] = d[lev_col].fillna(0).clip(-2, 10)
     d["growth"] = d[growth_col]
-    d["z"] = np.log(1 - d["cvar_p50"].clip(upper=0.9))
+    d["z"] = -np.log1p(d["cvar_p50"])
     d["cost_ebitda"] = d["cost_ebitda_p50"]
     return d.reset_index()
 
 
 def fit_models(d: pd.DataFrame) -> dict:
-    """A: controls only; B: + log(1 - Climate VaR) (theta); C: + cost/EBITDA; D: theta by sector. HC3 s.e."""
+    """A: controls only; B: + -log(1 + Climate VaR) (theta); C: + cost/EBITDA; D: theta by sector. HC3 s.e."""
     return {
         "A_controls": smf.ols(f"y ~ {CONTROLS}", d).fit(cov_type="HC3"),
         "B_climate_var": smf.ols(f"y ~ {CONTROLS} + z", d).fit(cov_type="HC3"),
@@ -138,7 +141,7 @@ def propagate(d: pd.DataFrame, draws: dict, n_use=1000, seed=cfg.SEED, min_share
     thetas, ms = [], []
     n_fallback = n_deficient = 0
     for k in idx:
-        z = np.log(1 - np.clip([draws[c]["cvar"][k] for c in d["company"]], None, 0.9))
+        z = -np.log1p([draws[c]["cvar"][k] for c in d["company"]])
         dk = d.assign(z=z)
         thetas.append(_theta(dk)[0])
         # parameter uncertainty of the controls model: refit on a within-sector bootstrap sample,

@@ -139,14 +139,19 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
             # predicted equity elasticity to the carbon price: only the allowance part moves with the EUA price
             # (SAF and FuelEU premia do not)
             equity_hit = pv_allow / row["mcap_eur"]
+            # EV-based metrics are meaningless where EV is distorted (e.g. Jet2: customer prepayments counted as cash,
+            # EV/EBITDA 1.4). They are left empty so that no table, ranking or portfolio uses them.
+            ev_ok = row["company"] not in C.EXCLUDE_FROM_REGRESSION
+            nan = float("nan")
             rows.append({
                 "scenario": s, "company": row["company"], "sector": row["sector"],
                 "cost2030_meur_p50": q(net[:, k], 50) / 1e6,
                 "gross2030_meur_p50": q(gross[:, k], 50) / 1e6,
                 "cost_ebitda_p5": q(ratio, 5), "cost_ebitda_p50": q(ratio, 50), "cost_ebitda_p95": q(ratio, 95),
-                "cvar_p5": q(cvar, 5), "cvar_p50": q(cvar, 50), "cvar_p95": q(cvar, 95),
-                "cvar_mean": float(cvar.mean()),
-                "cvar_gross_p50": q(pv_gross / row["value_base_eur"], 50),
+                "cvar_p5": q(cvar, 5) if ev_ok else nan, "cvar_p50": q(cvar, 50) if ev_ok else nan,
+                "cvar_p95": q(cvar, 95) if ev_ok else nan,
+                "cvar_mean": float(cvar.mean()) if ev_ok else nan,
+                "cvar_gross_p50": q(pv_gross / row["value_base_eur"], 50) if ev_ok else nan,
                 "pv_net_meur_p50": q(pv, 50) / 1e6,
                 "pv_allowance_meur_p50": q(pv_allow, 50) / 1e6,
                 "pv_other_meur_p50": q(pv_other, 50) / 1e6,

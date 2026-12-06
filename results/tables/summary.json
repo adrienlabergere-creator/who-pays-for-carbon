@@ -1,39 +1,27 @@
 {
   "n_regression": 27,
-  "theta": 1.1663601655544027,
-  "theta_se_hc3": 1.010640118756464,
-  "theta_p_value_vs_0": 0.2484671217285973,
-  "theta_p_value_vs_1": 0.8692519756755568,
+  "theta": 1.8733179627174517,
+  "theta_se_hc3": 1.2260076494006578,
+  "theta_p_value_vs_0": 0.12651693774693262,
+  "theta_p_value_vs_1": 0.4762625043236258,
   "theta_boot_p5_p50_p95": [
-    0.22442321232983795,
-    1.1235223812284683,
-    3.0568086928093576
+    0.5203699044920832,
+    1.8302645797252477,
+    4.1192252190540355
   ],
   "theta_mc_p5_p50_p95": [
-    0.04409721163170321,
-    0.3781704113630539,
-    1.5677401301177065
+    0.09854499385844921,
+    0.7557844480526714,
+    2.167645179064486
   ],
   "price_sigma_annual_changes": 0.3527126568546398,
   "price_sigma_weekly_scaled": 0.41762958822664026,
-  "adj_r2_controls": 0.4298902048010135,
-  "adj_r2_with_z": 0.5026452283298269,
+  "adj_r2_controls": 0.4298902048010138,
+  "adj_r2_with_z": 0.5256941213060319,
   "price_sigma": 0.3532541518911295,
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
   "price_curve_2030": 99.19,
-  "draw_diagnostics": {
-    "theta_bootstrap": {
-      "requested": 2000,
-      "valid": 2000,
-      "rank_deficient": 224
-    },
-    "mispricing_propagation": {
-      "requested": 1000,
-      "valid": 1000,
-      "rank_deficient": 103
-    }
-  },
   "kappa": -0.2284927343325224,
   "kappa_se": 0.08979427039470474,
   "kappa_p_vs_1": 1.3151725225046073e-42,
@@ -165,26 +153,26 @@
   },
   "theta_by_sector": {
     "aviation": [
-      0.4272532996877937,
-      2.697729320943926
+      0.8992755884603737,
+      3.483713215513579
     ],
     "cement": [
-      2.2697353458435914,
-      2.5410991093928335
+      3.538888415006987,
+      2.6517894616409374
     ],
     "shipping": [
-      0.8645377522974536,
-      1.729865676709993
+      0.9836219739134187,
+      1.7934526282524916
     ]
   },
   "theta_trailing_multiple": [
-    1.8209036442795707,
-    0.5457083189460799,
+    2.674876997321605,
+    0.8424223366503641,
     27
   ],
   "tpi_robustness": {
-    "theta": 1.0816930132030838,
-    "theta_se": 0.9992865581566305,
+    "theta": 1.816939565086531,
+    "theta_se": 1.253004811566023,
     "kappa": -0.21914985099397996,
     "kappa_se": 0.08803493567778033,
     "firms_with_target": 13
@@ -205,24 +193,24 @@
   "sensitivity": [
     {
       "run": "baseline (8%)",
-      "theta": 1.1664,
-      "p_value": 0.2485,
+      "theta": 1.8733,
+      "p_value": 0.1265,
       "median_cvar_aviation": 0.1327,
       "median_cvar_cement": 0.1457,
       "median_cvar_shipping": 0.0151
     },
     {
       "run": "discount 6%",
-      "theta": 0.7136,
-      "p_value": 0.3547,
+      "theta": 1.4148,
+      "p_value": 0.1648,
       "median_cvar_aviation": 0.1672,
       "median_cvar_cement": 0.2107,
       "median_cvar_shipping": 0.0189
     },
     {
       "run": "discount 10%",
-      "theta": 1.4753,
-      "p_value": 0.3212,
+      "theta": 2.1659,
+      "p_value": 0.1935,
       "median_cvar_aviation": 0.1115,
       "median_cvar_cement": 0.1082,
       "median_cvar_shipping": 0.0122

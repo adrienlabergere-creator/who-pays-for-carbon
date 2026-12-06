@@ -68,7 +68,7 @@ company's bill), conclusions and limitations, and the paper itself with its cita
 | 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
 | 2 | `src/carbon_price.py` | EUA price model: log-normal random walk with the volatility of 52-week changes of the EUA future (Student-t shocks as a robustness check), centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
 | 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, and pass-through of the opportunity cost of all allowances (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
-| 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on log(1 - Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
+| 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on -log(1 + Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
 | 4b | `src/carbon_beta.py` | Test 2 (weekly returns 2021-2026): pooled carbon-beta test (kappa), **market-implied pass-through by sector**, pricing gap, sector-neutral long/short portfolio. Firm-specific market, Brent and TTF loadings; s.e. clustered by week. |
 | 5 | `src/visualization.py`, `src/report_tables.py` | Figures (`results/figures/`) and LaTeX tables for the paper (`paper/tables/`). |
 
@@ -120,8 +120,12 @@ The registry files can be downloaded again from the Union Registry page of the E
   of about 1; shipping 1.08 (0.99-1.17); cement 0.74 (0.68-0.81), against 20-40% measured on cement prices.
 * Pricing gap (value resting on pass-through above the evidence): median 25% of market cap in cement (Buzzi 36%, Titan
   31%, Heidelberg 26%), 21-38% for network airlines (Air France-KLM, Finnair, Lufthansa); 49% for the ferry operator DFDS; 4-7% for Ryanair and easyJet.
-* Test 1 (27 firms): theta = 1.17 (s.e. 1.01), uninformative. Pooled kappa = -0.23 (0.09). Long/short high-minus-low
-  Climate VaR: -4.8% a year since 2021 (t = -1.0).
+* Test 1 (27 firms): theta = 1.87 (s.e. 1.23), uninformative (it was 1.17 with the previous log(1 - CVaR) transform,
+  which was wrong: see `src/valuation.py`). Pooled kappa = -0.23 (0.09).
+* Long/short high-minus-low Climate VaR: -4.8% a year since 2021 (t = -1.0) was computed with Jet2 in the high-exposure
+  leg although its EV-based score is meaningless; EV-based metrics are now left empty for Jet2, so rerun
+  `python main.py` (with the Bloomberg file) to refresh the long/short and `summary.json` entries that use weekly returns
+  and the draw diagnostics.
 * Robust to fat-tailed (Student-t) carbon-price shocks, energy factors, the 2018-2026 sample, discount rate 6-10% and firms
   meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).
 

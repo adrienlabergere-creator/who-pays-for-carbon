@@ -19,7 +19,7 @@ def sample_data(n_per_sector=8, seed=0) -> pd.DataFrame:
                     "lev": rng.normal(1, 1),
                     "growth": rng.normal(0.05, 0.03),
                     "europe_hq": int(rng.random() < 0.7),
-                    "z": np.log(1 - rng.uniform(0, 0.3)),
+                    "z": -np.log1p(rng.uniform(0, 0.3)),
                 }
             )
     d = pd.DataFrame(rows)

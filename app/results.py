@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src import config as C
+
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "results" / "tables"
 FIGURES = ROOT / "results" / "figures"
@@ -26,6 +28,7 @@ class TableSpec:
     path: Path
     columns: tuple[str, ...]  # columns the app uses
     finite: tuple[str, ...] = ()  # of which: must be finite numbers on every row
+    ev_based: tuple[str, ...] = ()  # of which: left empty for firms excluded from the regression (distorted EV)
 
 
 SPECS: dict[str, TableSpec] = {
@@ -52,6 +55,7 @@ SPECS: dict[str, TableSpec] = {
             "net_debt_ebitda_2030_p50",
         ),
         ("cost_ebitda_p5", "cost_ebitda_p50", "cost_ebitda_p95", "cvar_p5", "cvar_p50", "cvar_p95", "p_stranded_2035"),
+        ev_based=("cvar_p5", "cvar_p50", "cvar_p95"),
     ),
     "pass_through": TableSpec(
         TABLES / "implied_pass_through.csv",
@@ -142,7 +146,10 @@ def read_table(name: str) -> pd.DataFrame:
     if df.empty:
         raise ResultError(f"{_rel(spec.path)}: no rows")
     for col in spec.finite:
-        values = pd.to_numeric(df[col], errors="coerce")
+        rows = df
+        if col in spec.ev_based and "company" in df.columns:
+            rows = df[~df["company"].isin(list(C.EXCLUDE_FROM_REGRESSION))]
+        values = pd.to_numeric(rows[col], errors="coerce")
         bad = int((~np.isfinite(values)).sum())
         if bad:
             raise ResultError(f"{_rel(spec.path)}: {bad} missing or non-numeric value(s) in {col}")
