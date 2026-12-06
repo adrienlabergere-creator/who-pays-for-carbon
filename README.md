@@ -23,6 +23,9 @@ make app          # opens the guided tour on http://localhost:8501
 
 No activation is needed: every `make` command calls `.venv/bin/python` directly. `make` alone lists the commands.
 
+Without `make` (Windows without WSL, for instance): `pip install -r requirements.txt`, then `python main.py`
+(full run) or `python main.py --quick`. `main.py` is the single entry point of the pipeline.
+
 | Command | What it does |
 |---|---|
 | `make help` | List the commands (also what `make` alone does) |
