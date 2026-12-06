@@ -1,4 +1,4 @@
-"""EU ETS price history and simulated price paths (reuses the Lab 5 price model)."""
+"""EU ETS price history and simulated price paths."""
 import numpy as np
 import pandas as pd
 
@@ -91,7 +91,7 @@ def scenario_names():
 
 
 def backtest(min_weeks=104, horizon=52, level=0.90):
-    """Out-of-sample check of the price model (Lab 5 back-test on weekly data): at each week t, the model predicts
+    """Out-of-sample check of the price model (back-test on weekly data): at each week t, the model predicts
     a log-normal 52-week-ahead distribution centred on the current price with the volatility estimated on data up to
     t only. Returns the share of realised prices inside the central 90% interval and inside the 50% interval."""
     from scipy.stats import norm

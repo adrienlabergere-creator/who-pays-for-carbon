@@ -34,7 +34,6 @@ def prepare(companies: pd.DataFrame, stage1: pd.DataFrame, scenario="Market", mu
     d = d.drop(index=[c for c in cfg.EXCLUDE_FROM_REGRESSION if c in d.index])
     d = d[~d["sector"].isin(cfg.EXCLUDE_SECTORS_FROM_REGRESSION)]
     d["y"] = np.log(d[multiple])
-    d["lev_imputed"] = d[lev_col].isna()
     d["lev"] = d[lev_col].fillna(0).clip(-2, 10)
     d["growth"] = d[growth_col]
     d["z"] = np.log(1 - d["cvar_p50"].clip(upper=0.9))

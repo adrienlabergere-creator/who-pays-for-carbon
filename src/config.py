@@ -61,14 +61,14 @@ DISCOUNT_RATE_RANGE = (0.06, 0.10)
 # ICE EUA December futures, settlement of 3 Dec 2026 (Bloomberg CT, MO1 Comdty). The "Market" scenario is centred
 # on this curve (the market's own price for each year), extended after 2032 at the 2030-2032 growth rate.
 EUA_FUTURES_CURVE = {2026: 85.34, 2027: 88.54, 2028: 91.90, 2029: 95.49, 2030: 99.19, 2031: 102.99, 2032: 107.99}
-# The course asks for a 50-150 /t sensitivity. Each deterministic scenario moves linearly from the 2025 average
+# The fixed scenarios span 50-150 EUR/t in 2030. Each deterministic scenario moves linearly from the 2025 average
 # price to its 2030 level, then grows 2%/year. The "Market" scenario is a driftless lognormal random walk from the
-# latest observed price, i.e. the Lab 5 price model.
+# latest observed price.
 PRICE_SCENARIOS = {"Low (50 EUR/t in 2030)": 50.0,
                    "Central (100 EUR/t in 2030)": 100.0,
                    "High (150 EUR/t in 2030)": 150.0}
 POST_2030_PRICE_GROWTH = 0.02
-PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (Lab 5 estimate, kept as a cross-check)
+PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (kept as a cross-check)
 # Main volatility estimate: standard deviation of overlapping 52-week log changes of the EUA front-December future,
 # weekly Bloomberg data 2018-2026 (about 415 observations instead of 7 annual changes).
 
@@ -77,8 +77,8 @@ PRICE_VOL_WINDOW = (2018, 2025)     # annual log-changes (Lab 5 estimate, kept a
 # Regulation (EU) 2023/956, art. 31 / ETS Dir. art. 10a(1a)
 CBAM_FREE_ALLOC_FACTOR = {2025: 1.0, 2026: 0.975, 2027: 0.95, 2028: 0.90, 2029: 0.775, 2030: 0.515,
                           2031: 0.39, 2032: 0.265, 2033: 0.14, 2034: 0.0, 2035: 0.0}
-# Maritime: share of verified emissions to surrender (40% for 2024, 70% for 2025, 100% from 2026)
-MARITIME_PHASE_IN = {2024: 0.40, 2025: 0.70}
+# Maritime: 100% of verified emissions are surrendered from 2026 (40% for 2024, 70% for 2025), so the
+# paid share is 1 over the whole simulation horizon.
 # Aviation: free allocation ends in 2026 (full auctioning); the 20 M SAF allowances are ignored.
 
 # FuelEU Maritime, Regulation (EU) 2023/1805: GHG-intensity reduction of the energy used on board vs 2020

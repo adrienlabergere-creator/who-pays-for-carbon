@@ -66,12 +66,6 @@ def pooled_test(panel: pd.DataFrame, predicted: pd.Series, by_sector=False, ener
     return res
 
 
-def cross_section(betas: pd.DataFrame, predicted: pd.Series):
-    b = betas.assign(pred=betas["company"].map(predicted)).dropna(subset=["pred"])
-    res = smf.wls("carbon_beta ~ pred", b, weights=1 / b["carbon_beta_se"] ** 2).fit()
-    return res, b
-
-
 def sector_portfolios(panel: pd.DataFrame) -> pd.DataFrame:
     """Equal-weighted sector portfolios: one carbon beta per sector (easier to read than one noisy beta per firm)."""
     rows = []
@@ -91,9 +85,8 @@ def run(companies: pd.DataFrame, stage1: pd.DataFrame, start=START, energy=False
     betas["predicted_carbon_beta"] = betas["company"].map(predicted)
     pooled = pooled_test(panel, predicted, energy=energy)
     pooled_sector = pooled_test(panel, predicted, by_sector=True, energy=energy)
-    cs, _ = cross_section(betas, predicted)
     return {"panel": panel, "betas": betas, "pooled": pooled, "pooled_sector": pooled_sector,
-            "cross_section": cs, "sector_portfolios": sector_portfolios(panel)}
+            "sector_portfolios": sector_portfolios(panel)}
 
 
 def long_short(panel: pd.DataFrame, stage1: pd.DataFrame, energy=True) -> dict:
