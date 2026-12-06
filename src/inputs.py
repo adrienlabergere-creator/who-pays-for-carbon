@@ -325,12 +325,19 @@ def validate_companies(df: pd.DataFrame) -> Report:
     return rep
 
 
-def check_all(raw: Path | None = None) -> Report:
-    """What `make check-data` runs: files and columns, mappings, then the assembled table (read in memory only)."""
+def preflight(raw: Path | None = None) -> Report:
+    """Checks run before any reading of the data proper: files and columns, then the consistency of the mappings
+    (universe, registry patterns, sectors in the configuration). Used by `main.py` and by `make check-data`."""
     rep = check_files(raw)
     universe_path, mapping_path = C.MAPPINGS / "universe.csv", C.MAPPINGS / "operator_to_company.csv"
     if universe_path.exists() and mapping_path.exists():
         rep.extend(validate_mappings(pd.read_csv(universe_path), pd.read_csv(mapping_path)))
+    return rep
+
+
+def check_all(raw: Path | None = None) -> Report:
+    """What `make check-data` runs: the preflight checks, then the assembled table (read in memory only)."""
+    rep = preflight(raw)
     if rep.ok:
         from .data_processing import assemble
 

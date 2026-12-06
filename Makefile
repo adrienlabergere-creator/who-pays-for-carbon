@@ -9,7 +9,7 @@ ifeq ($(OS),Windows_NT)
 BIN    := $(VENV)/Scripts
 endif
 PY     := $(BIN)/python
-CODE   := main.py src app tests
+CODE   := main.py src app tests scripts
 
 .DEFAULT_GOAL := help
 .PHONY: help setup lock check-data quick run test lint format check app clean-quick

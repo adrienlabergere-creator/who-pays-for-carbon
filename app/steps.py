@@ -11,7 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app import results as R
-from app.theme import ACCENT, INK, MUTED, SECTOR_COLORS, SECTOR_ORDER, chip, defbox, num, pct, sector_label
+from app.theme import ACCENT, INK, MUTED, SECTOR_COLORS, SECTOR_ORDER, chip, glossary_html, num, pct, sector_label
 from src import config as C
 
 PROJECT_PAGE = "https://adrienlabergere-creator.github.io/who-pays-for-carbon/"
@@ -120,57 +120,41 @@ def step_question() -> None:
     )
 
     st.subheader("Les termes à connaître")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown(
-            defbox(
-                "EU ETS et quota (EUA)",
-                "Le marché européen du carbone. Un quota (EU Allowance) donne le droit d'émettre une "
-                "tonne de CO2, et son prix se forme sur le marché.",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            defbox(
-                "Allocation gratuite",
-                "Une partie des quotas est donnée gratuitement à certains secteurs, comme le ciment. "
-                "Cette part baisse avec l'arrivée du mécanisme d'ajustement aux frontières (CBAM).",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            defbox(
-                "Pass-through",
-                "La part du coût carbone que l'entreprise répercute sur ses clients. À 1, le client "
-                "paie tout ; à 0, l'entreprise garde tout le coût.",
-            ),
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            defbox(
-                "Climate VaR",
-                "La valeur actuelle des coûts carbone nets futurs, divisée par la valeur d'entreprise. "
-                "Elle dit quelle part de la valeur disparaîtrait si le marché comptait tout ce coût.",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            defbox(
-                "Carbon beta",
-                "La sensibilité du rendement d'une action aux variations du prix du quota, une fois "
-                "le marché général et l'énergie pris en compte.",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            defbox(
-                "Scénario",
-                "Une trajectoire du prix du CO2 jusqu'en 2035. Nous simulons des milliers de "
-                "chemins autour de chaque trajectoire pour mesurer l'incertitude.",
-            ),
-            unsafe_allow_html=True,
-        )
+    st.markdown(glossary_html(GLOSSARY), unsafe_allow_html=True)
+
+
+GLOSSARY = [
+    (
+        "EU ETS et quota (EUA)",
+        "Le marché européen du carbone. Un quota (EU Allowance) donne le droit d'émettre une "
+        "tonne de CO2, et son prix se forme sur le marché.",
+    ),
+    (
+        "Allocation gratuite",
+        "Une partie des quotas est donnée gratuitement à certains secteurs, comme le ciment. "
+        "Cette part baisse avec l'arrivée du mécanisme d'ajustement aux frontières (CBAM).",
+    ),
+    (
+        "Pass-through",
+        "La part du coût carbone que l'entreprise répercute sur ses clients. À 1, le client paie tout ; "
+        "à 0, l'entreprise garde tout le coût.",
+    ),
+    (
+        "Climate VaR",
+        "La valeur actuelle des coûts carbone nets futurs, divisée par la valeur d'entreprise. Elle dit "
+        "quelle part de la valeur disparaîtrait si le marché comptait tout ce coût.",
+    ),
+    (
+        "Carbon beta",
+        "La sensibilité du rendement d'une action aux variations du prix du quota, une fois le marché "
+        "général et l'énergie pris en compte.",
+    ),
+    (
+        "Scénario",
+        "Une trajectoire du prix du CO2 jusqu'en 2035. Nous simulons des milliers de chemins autour de "
+        "chaque trajectoire pour mesurer l'incertitude.",
+    ),
+]
 
 
 # ---------------------------------------------------------------- 2. the data
@@ -408,7 +392,7 @@ def step_method() -> None:
         if summ is not None:
             st.markdown(
                 f"La volatilité annuelle utilisée est {pct(summ['price_sigma'])}, estimée sur les "
-                "variations sur 52 semaines du contrat à terme EUA depuis 2018."
+                "variations sur 52 semaines du contrat à terme EUA (données hebdomadaires Bloomberg)."
             )
     with st.expander("Climate VaR"):
         st.markdown(
@@ -809,13 +793,46 @@ def _carbon_beta_tab(sectors, companies) -> None:
 
 
 # ---------------------------------------------------------------- 5. conclusions
+def _other_share(stage1: pd.DataFrame, sector: str) -> float | None:
+    """Median share of the simulated net cost that does not depend on the carbon price (SAF, FuelEU premia),
+    Market scenario, firms with a positive net cost."""
+    d = stage1[(stage1["scenario"] == "Market") & (stage1["sector"] == sector)]
+    if "pv_other_meur_p50" not in d:
+        return None
+    d = d[d["pv_net_meur_p50"] > 0]
+    return float((d["pv_other_meur_p50"] / d["pv_net_meur_p50"]).median()) if len(d) else None
+
+
+def _long_short_start() -> int | None:
+    """First year of the long/short series (long_short_weekly.csv), or None if it cannot be read."""
+    try:
+        dates = pd.to_datetime(_table("long_short", R.file_version(R.SPECS["long_short"].path))["date"])
+    except (R.ResultError, ValueError):
+        return None
+    return int(dates.min().year)
+
+
+def _reading(pt: pd.DataFrame | None, summ: dict | None) -> str | None:
+    """The interpretation sentence, only when the results support it: every sector's implied pass-through is
+    clearly above one half and kappa is clearly below one. Otherwise nothing is claimed."""
+    if pt is None or summ is None:
+        return None
+    if (pt["ci90_low"] > 0.5).all() and summ.get("kappa_p_vs_1", 1.0) < 0.01 and summ["kappa"] < 1:
+        return (
+            "Interprétation (affichée parce que les résultats ci-dessus la soutiennent) : le marché ne semble "
+            "pas ignorer le carbone, il semble plutôt supposer que les entreprises le font payer à leurs clients."
+        )
+    return None
+
+
 def step_conclusions() -> None:
     _header("Étape 5", "Conclusions et limites")
     stage1, pt, gap, summ = table("stage1"), table("pass_through"), table("pricing_gap"), summary()
     st.markdown(
-        '<p class="lead">Tous les chiffres de cette page sont lus dans les fichiers de résultats. Nous '
-        "séparons ce que les calculs montrent, les hypothèses sur lesquelles ils reposent, et les "
-        "limites à garder en tête pour les interpréter.</p>",
+        '<p class="lead">Tous les chiffres de cette page sont lus dans les fichiers de résultats. Les '
+        "phrases d'interprétation n'apparaissent que si les résultats les soutiennent. Nous séparons ce que "
+        "les calculs montrent, les hypothèses sur lesquelles ils reposent, et les limites à garder en tête "
+        "pour les interpréter.</p>",
         unsafe_allow_html=True,
     )
 
@@ -838,11 +855,19 @@ def step_conclusions() -> None:
                 f"{pct(m_hi['cement'])} ({R.scenario_label(hi)})."
             )
             if "aviation" in m_lo:
-                line += (
-                    f" Pour l'aviation, de {pct(m_lo['aviation'])} à {pct(m_hi['aviation'])} : dans le modèle, "
-                    "les compagnies répercutent la plus grande partie du coût des quotas, et ce qui reste est "
-                    "surtout le surcoût des carburants durables, qui ne dépend pas du prix du quota."
-                )
+                line += f" Pour l'aviation, de {pct(m_lo['aviation'])} à {pct(m_hi['aviation'])}."
+                # explanation shown only if the simulated costs support it
+                share = _other_share(stage1, "aviation")
+                if (
+                    share is not None
+                    and share > 0.5
+                    and (m_hi["aviation"] - m_lo["aviation"]) < 0.5 * (m_hi["cement"] - m_lo["cement"])
+                ):
+                    line += (
+                        " L'aviation varie moins : dans le modèle, pour la compagnie médiane, "
+                        f"{pct(share, 0)} du coût net simulé vient du surcoût des carburants durables, "
+                        "qui ne dépend pas du prix du quota."
+                    )
             items.append(line)
             h = stage1[stage1["scenario"] == hi]
             n_cem = int(((h["sector"] == "cement") & (h["p_stranded_2035"] > 0.5)).sum())
@@ -884,16 +909,15 @@ def step_conclusions() -> None:
             )
         items.append(kappa_txt + ".")
         ls = summ["long_short"]
+        since = _long_short_start()
+        period = f" depuis {since}" if since else ""
         items.append(
             f"Portefeuille long forte exposition / court faible exposition : {pct(ls['ann_return'])} "
-            f"par an depuis 2021 (t = {num(ls['t_mean'], 1)})."
+            f"par an{period} sur {ls['weeks']} semaines (t = {num(ls['t_mean'], 1)})."
         )
     st.markdown("\n".join(f"- {i}" for i in items))
-    lecture = (
-        "Notre lecture, qui est une interprétation et pas un résultat direct : le marché ne semble pas "
-        "ignorer le carbone, il semble plutôt supposer que les entreprises le font payer à leurs clients."
-    )
-    if pt is not None and "cement" in set(pt["sector"]):
+    lecture = _reading(pt, summ)
+    if pt is not None and "cement" in set(pt["sector"]) and lecture:
         cem = pt.set_index("sector").loc["cement"]
         if cem["ci90_low"] > C.PASS_THROUGH["cement"][1]:
             lecture += (
@@ -901,7 +925,8 @@ def step_conclusions() -> None:
                 f"au-dessus de la fourchette des études ({num(C.PASS_THROUGH['cement'][0])} à "
                 f"{num(C.PASS_THROUGH['cement'][1])}), même en bas de son intervalle de confiance."
             )
-    st.markdown(lecture)
+    if lecture:
+        st.markdown(lecture)
 
     c1, c2 = st.columns(2)
     with c1:

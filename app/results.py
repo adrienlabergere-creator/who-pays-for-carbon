@@ -82,6 +82,7 @@ SPECS: dict[str, TableSpec] = {
     ),
     "coverage": TableSpec(TABLES / "coverage.csv", ("sector", "eu_total_t", "universe_t", "coverage"), ("coverage",)),
     "sensitivity": TableSpec(TABLES / "sensitivity.csv", ("run", "theta", "p_value")),
+    "long_short": TableSpec(TABLES / "long_short_weekly.csv", ("date", "hml"), ("hml",)),
     "universe": TableSpec(ROOT / "data" / "mappings" / "universe.csv", ("company", "sector", "hq_country")),
     # Only registry-based columns are used from the company table (no market data is shown or exported).
     "companies": TableSpec(

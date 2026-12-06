@@ -40,8 +40,10 @@ h1 { font-weight: 600 !important; }
 .kicker { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: #5f646b;
           margin-bottom: 0.2rem; }
 .lead { font-size: 1.08rem; line-height: 1.65; color: #2b2e33; }
+.defgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem;
+           margin: 0.4rem 0 1rem 0; }
 .defbox { border-left: 4px solid #d9480f; background: rgba(217, 72, 15, 0.06); padding: 0.75rem 1rem;
-          border-radius: 0 6px 6px 0; margin: 0.4rem 0 0.9rem 0; }
+          border-radius: 0 6px 6px 0; line-height: 1.5; color: inherit; }
 .defbox .term { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #d9480f; }
 .chip { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; color: white; font-size: 0.85rem;
         margin: 0 0.3rem 0.3rem 0; }
@@ -57,8 +59,12 @@ div[data-testid="stMetric"] { border: 1px solid #e3e5e8; border-radius: 8px; pad
 """
 
 
-def defbox(term: str, text: str) -> str:
-    return f'<div class="defbox"><div class="term">{term}</div>{text}</div>'
+def glossary_html(items) -> str:
+    """All definitions in one responsive grid: equal boxes side by side, one column on a phone."""
+    boxes = "".join(
+        f'<div class="defbox"><div class="term">{term}</div><div>{text}</div></div>' for term, text in items
+    )
+    return f'<div class="defgrid">{boxes}</div>'
 
 
 def chip(sector: str, text: str | None = None) -> str:
