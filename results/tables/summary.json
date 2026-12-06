@@ -22,6 +22,18 @@
   "price_2025": 73.45248826291079,
   "price_last": 83.93,
   "price_curve_2030": 99.19,
+  "draw_diagnostics": {
+    "theta_bootstrap": {
+      "requested": 2000,
+      "valid": 2000,
+      "rank_deficient": 224
+    },
+    "mispricing_propagation": {
+      "requested": 1000,
+      "valid": 1000,
+      "rank_deficient": 103
+    }
+  },
   "kappa": -0.2284927343325224,
   "kappa_se": 0.08979427039470474,
   "kappa_p_vs_1": 1.3151725225046073e-42,
@@ -215,5 +227,12 @@
       "median_cvar_cement": 0.1082,
       "median_cvar_shipping": 0.0122
     }
-  ]
+  ],
+  "run": {
+    "quick": false,
+    "n_sims": 5000,
+    "n_propagation": 1000,
+    "n_bootstrap": 2000,
+    "seed": 42
+  }
 }

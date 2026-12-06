@@ -4,6 +4,8 @@ Since 2021 flights from the UK to the EEA and UK domestic flights are covered by
 UK plants of Heidelberg (Hanson / Castle Cement), Holcim (Aggregate Industries), CEMEX and CRH (Tarmac) are also
 outside the EU registry. Ignoring them understates the exposure of easyJet, IAG, Jet2 and Ryanair in particular.
 """
+import warnings
+
 import pandas as pd
 
 from . import config as C
@@ -51,7 +53,9 @@ def load() -> pd.DataFrame:
         if sector == "cement":
             base = base[base["NACE Description"].astype(str).str.contains("Manufacture of cement")]
         for company, pat in table.items():
-            m = base[base["Account Holder Name"].astype(str).str.contains(pat, regex=True)]
+            with warnings.catch_warnings():     # the patterns use groups on purpose (pandas warns about it)
+                warnings.filterwarnings("ignore", message="This pattern is interpreted as a regular expression")
+                m = base[base["Account Holder Name"].astype(str).str.contains(pat, regex=True)]
             rows.append({"company": company, "uk_accounts": len(m), "uk_e2024_t": m["e2024"].sum(),
                          "uk_e2025_t": m["e2025"].sum(), "uk_alloc2025_t": m["alloc2025"].sum()})
     out = pd.DataFrame(rows)

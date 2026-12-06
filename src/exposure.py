@@ -12,11 +12,12 @@ Climate VaR = present value of net costs (2026-2035 plus a terminal value) / ent
 import numpy as np
 import pandas as pd
 
-from . import config as C
 from . import carbon_price as cp
+from . import config as C
 
 
-def _pass_through_range(row) -> tuple[float, float]:
+def pass_through_range(row) -> tuple[float, float]:
+    """Uniform (low, high) pass-through range assumed for a company (sector, shipping segment, network carrier)."""
     if row["sector"] == "shipping":
         return C.PASS_THROUGH[C.SHIPPING_SEGMENT[row["company"]]]
     if row["sector"] == "aviation" and row["company"] in C.NETWORK_CARRIERS:
@@ -26,6 +27,10 @@ def _pass_through_range(row) -> tuple[float, float]:
 
 def _discount(years, r):
     return 1.0 / (1.0 + r) ** (years - C.BASE_YEAR)
+
+
+def q(x, p):
+    return float(np.percentile(x, p))
 
 
 def _step(table, years):
@@ -38,12 +43,13 @@ def _linear(table, years):
     return np.interp(years, ks, [table[k] for k in ks])
 
 
-def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE):
-    """Returns net and gross yearly costs, their PVs, and the PV of the allowance (carbon-price-linked) part."""
+def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=False):
+    """Returns net and gross yearly costs, their PVs, and the PV of the allowance (carbon-price-linked) part.
+    tpi_decline=True replaces the sector decline distribution by the firm's TPI target, where it has one."""
     n = prices.shape[0]
     lo, mode, hi = C.EMISSION_DECLINE[row["sector"]]
     d = rng.triangular(lo, mode, hi, n)[:, None]
-    if C.TPI_DECLINE and pd.notna(row.get("tpi_decline", np.nan)):
+    if tpi_decline and pd.notna(row.get("tpi_decline", np.nan)):
         d = np.full((n, 1), row["tpi_decline"])          # robustness: the firm meets its published target
     decay = (1 - d) ** (years - C.BASE_YEAR)[None, :]
     emis = row["e2025_t"] * decay                                         # EU ETS scope
@@ -77,7 +83,7 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE):
         premium = rng.uniform(*C.FUELEU_PREMIUM_EUR_T, n)[:, None]
         other = emis * (target / C.FUELEU_BIO_SAVING)[None, :] * premium / C.CO2_PER_T_FUEL
     gross = allowance + other
-    pt = rng.uniform(*_pass_through_range(row), n)[:, None]
+    pt = rng.uniform(*pass_through_range(row), n)[:, None]
     disc = _discount(years, r)
     dd = d[:, 0]
 
@@ -93,18 +99,22 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE):
 
 
 def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DISCOUNT_RATE,
-        keep_draws_for="Market"):
-    """Returns (summary table, draws) where draws[company] holds the Climate VaR and cost/EBITDA draws of the
-    scenario `keep_draws_for` (used by Stage 2 to propagate the uncertainty)."""
-    cal = cp.calibrate()
+        keep_draws_for="Market", price_shocks=None, tpi_decline=None, cal=None):
+    """Returns (summary table, draws, calibration) where draws[company] holds the Climate VaR and cost/EBITDA
+    draws of the scenario `keep_draws_for` (used by Stage 2 to propagate the uncertainty).
+    price_shocks / tpi_decline default to config.PRICE_SHOCKS / config.TPI_DECLINE; robustness runs pass them
+    explicitly instead of changing the global configuration. `cal` reuses an existing price calibration."""
+    price_shocks = C.PRICE_SHOCKS if price_shocks is None else price_shocks
+    tpi_decline = C.TPI_DECLINE if tpi_decline is None else tpi_decline
+    cal = cp.calibrate() if cal is None else cal
     scenarios = scenarios or cp.scenario_names()
     rows, draws = [], {}
     for s in scenarios:
         rng = np.random.default_rng(seed)                  # same random numbers in every scenario (common shocks)
-        years, prices = cp.simulate_paths(s, n, rng, cal)
+        years, prices = cp.simulate_paths(s, n, rng, cal, shocks=price_shocks)
         k = list(years).index(C.KEY_YEAR)
         for _, row in companies.iterrows():
-            out = simulate_ets_firm(row, years, prices, rng, r=r)
+            out = simulate_ets_firm(row, years, prices, rng, r=r, tpi_decline=tpi_decline)
             net, gross, pv, pv_gross, pv_allow, pv_other, pv_paid, pv_opp = out
             ratio = net[:, k] / row["ebitda_eur"]
             # stranded-asset indicator: first year the median path of net cost / EBITDA crosses the threshold,
@@ -129,7 +139,6 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
             # predicted equity elasticity to the carbon price: only the allowance part moves with the EUA price
             # (SAF and FuelEU premia do not)
             equity_hit = pv_allow / row["mcap_eur"]
-            q = lambda x, p: float(np.percentile(x, p))
             rows.append({
                 "scenario": s, "company": row["company"], "sector": row["sector"],
                 "cost2030_meur_p50": q(net[:, k], 50) / 1e6,
@@ -146,7 +155,8 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
                 "pv_paid_meur_p50": q(pv_paid, 50) / 1e6, "pv_opp_meur_p50": q(pv_opp, 50) / 1e6,
                 "mcap_meur": row["mcap_eur"] / 1e6,
                 "stranded_year_p50": stranded_year, "p_stranded_2035": p_stranded,
-                "net_debt_ebitda_now": lev_now, "net_debt_ebitda_2030_p50": lev_p50, "p_pushed_over_covenant_2030": p_breach,
+                "net_debt_ebitda_now": lev_now, "net_debt_ebitda_2030_p50": lev_p50,
+                "p_pushed_over_covenant_2030": p_breach,
             })
             if s == keep_draws_for:
                 draws[row["company"]] = {"cvar": cvar, "cost_ebitda": ratio, "equity_elasticity": equity_hit}
