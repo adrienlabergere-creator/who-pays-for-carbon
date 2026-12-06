@@ -17,15 +17,15 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-lock.txt
       - name: Install (exact versions)
-        run: make setup PYTHON=python
+        run: pip install -r requirements-lock.txt
       - name: Lint and format check
-        run: make lint
+        run: ruff check . && ruff format --check .
       - name: Tests
-        run: make test
+        run: python -m pytest
       - name: Input check reports the missing licensed file
         run: |
           set +e
-          make check-data > check.log 2>&1
+          python main.py --check-data > check.log 2>&1
           status=$?
           cat check.log
           test $status -ne 0 && grep -q "bloomberg_export" check.log

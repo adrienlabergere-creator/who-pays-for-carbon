@@ -31,15 +31,15 @@ def test_stage1_has_one_row_per_company_and_scenario():
 
 def test_missing_and_invalid_files_raise(tmp_path, monkeypatch):
     monkeypatch.setitem(R.SPECS, "coverage", R.TableSpec(tmp_path / "nope.csv", ("sector",)))
-    with pytest.raises(R.ResultError, match="absent"):
+    with pytest.raises(R.ResultError, match="missing file"):
         R.read_table("coverage")
     f = tmp_path / "cov.csv"
     pd.DataFrame({"sector": ["cement"], "coverage": ["abc"], "eu_total_t": [1], "universe_t": [1]}).to_csv(f)
     monkeypatch.setitem(R.SPECS, "coverage", R.TableSpec(f, ("sector", "coverage"), ("coverage",)))
-    with pytest.raises(R.ResultError, match="non numérique"):
+    with pytest.raises(R.ResultError, match="non-numeric"):
         R.read_table("coverage")
     pd.DataFrame({"sector": ["cement"]}).to_csv(f)
-    with pytest.raises(R.ResultError, match="colonnes manquantes"):
+    with pytest.raises(R.ResultError, match="missing columns"):
         R.read_table("coverage")
 
 
@@ -51,7 +51,7 @@ def test_scenario_labels_and_order_come_from_the_names():
         "Central (100 EUR/t in 2030)",
         "High (150 EUR/t in 2030)",
     ]
-    assert R.scenario_label("High (150 EUR/t in 2030)") == "Haut : 150 €/t en 2030"
+    assert R.scenario_label("High (150 EUR/t in 2030)") == "High: 150 EUR/t in 2030"
     assert R.scenario_label("Something else") == "Something else"
 
 
@@ -67,36 +67,38 @@ def test_sector_colours_match_the_paper_figures():
     assert {s: c for s, (c, _) in SECTOR_STYLE.items()} == SECTOR_COLORS
 
 
-def test_french_number_format():
-    assert pct(0.1327) == "13,3 %"
-    assert pct(float("nan")) == "n.d."
+def test_number_format():
+    assert pct(0.1327) == "13.3%"
+    assert pct(float("nan")) == "n/a"
 
 
 def _run(step=None):
     at = AppTest.from_file(APP, default_timeout=60)
     if step:
-        at.query_params["etape"] = str(step)
+        at.query_params["page"] = str(step)
     return at.run()
 
 
-def test_app_navigation_through_all_steps():
+def test_app_navigation_through_all_pages():
+    from app.steps import STEPS
+
     at = _run()
     assert not at.exception and at.title[0].value == "Who pays for carbon?"
     titles = [at.title[0].value]
-    for _ in range(5):
+    for _ in range(len(STEPS) - 1):
         at.button(key="next").click().run()
         assert not at.exception, at.exception
         assert not at.error, [e.value for e in at.error]
         titles.append(at.title[0].value)
-    assert titles[-1] == "Lire le rapport"
-    assert len(set(titles)) == 6
+    assert titles[-1] == "Read the paper"
+    assert len(set(titles)) == len(STEPS)
     at.button(key="prev").click().run()
     assert at.title[0].value == titles[-2]
 
 
 def test_app_filters_update_indicators():
     at = _run(4)
-    assert at.title[0].value == "Explorer les résultats"
+    assert at.title[0].value == "Exposure by company and scenario"
     at.multiselect(key="f_sectors").set_value(["cement"]).run()
     n_cement = len(R.read_table("universe").query("sector == 'cement'"))
     assert at.metric[0].value == str(n_cement)
@@ -110,12 +112,16 @@ def test_app_filters_update_indicators():
     assert not at.exception
 
 
+def test_excluded_firms_are_not_offered():
+    at = _run(4)
+    assert "Jet2" not in at.multiselect(key="f_companies").options
+
+
 def test_app_report_page_offers_the_pdf():
-    at = _run(6)
+    at = _run(7)
     assert not at.exception
-    assert at.title[0].value == "Lire le rapport"
+    assert at.title[0].value == "Read the paper"
     assert len(at.get("download_button")) == 1
-    assert any("ne recompile pas le PDF" in i.value for i in at.info)
 
 
 def test_interpretation_is_conditional():

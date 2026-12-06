@@ -3,7 +3,7 @@
 Semester project for *Research and Emerging Topics in Data Science: Climate Risks* (AIDAMS, CentraleSupélec / ESSEC, Fall 2026).
 Team: Adrien Labergere, Oscar Moulet, Lucas Magret Delord, Louis Bettelli. Role: **Climate Risk Analyst (finance / quant)**.
 
-**Project page (interactive figures):** https://adrienlabergere-creator.github.io/who-pays-for-carbon/ · **Paper:** [`paper/main.pdf`](paper/main.pdf)
+**Project site (interactive figures and explorer):** https://who-pays-for-carbon.streamlit.app · **Paper:** [`paper/main.pdf`](paper/main.pdf)
 
 > **Research question.** Does the market price carbon-transition risk across sectors, and where does it not? The key
 > quantity is the pass-through: the share of the carbon cost that firms recover from customers. We measure each firm's
@@ -14,103 +14,56 @@ Carmakers, announced in the project definition, were left out: their CO2 fines d
 
 ## Quick start
 
-Requirements: Python 3.10 to 3.13 and `make` (macOS and Linux; on Windows use WSL or Git Bash).
+Requirements: Python 3.10 to 3.13.
 
 ```bash
-make setup        # creates .venv and installs the exact versions of requirements-lock.txt
-make app          # opens the guided tour on http://localhost:8501
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements-lock.txt                    # exact versions (or requirements.txt for ranges)
+python main.py --check-data    # checks every input file, sheet, column and mapping; computes nothing
+python main.py                 # full pipeline, about 1 minute
+python main.py --quick         # reduced run, written to results/quick/ (git-ignored)
+streamlit run app/streamlit_app.py   # the project site, on http://localhost:8501
+python -m pytest               # tests (no private data needed: market data are synthetic)
+ruff check . && ruff format --check .
 ```
 
-No activation is needed: every `make` command calls `.venv/bin/python` directly. `make` alone lists the commands.
+`main.py` is the single entry point. It rewrites `data/processed/`, `results/tables/`, `results/figures/` and
+`paper/tables/`. The seed is fixed (`src/config.py`), so the same inputs give the same numbers.
 
-Without `make` (Windows without WSL, for instance): `pip install -r requirements.txt`, then `python main.py`
-(full run) or `python main.py --quick`. `main.py` is the single entry point of the pipeline.
-
-| Command | What it does |
-|---|---|
-| `make help` | List the commands (also what `make` alone does) |
-| `make setup` | Create `.venv` and install the locked versions (`make setup PYTHON=python3.12` to choose the interpreter) |
-| `make check-data` | Check every input file, sheet and column, the mappings, then the assembled company table; computes and writes nothing |
-| `make quick` | Reduced run (1,000 draws instead of 5,000, fewer bootstrap draws). Everything it writes (intermediate data, tables, figures, LaTeX rows) goes to `results/quick/`, which is git-ignored: the reference results are never overwritten |
-| `make run` | Full pipeline (about 1 minute). Rewrites `data/processed/`, `results/tables/`, `results/figures/` and `paper/tables/` |
-| `make test` | Automated tests (they need no private data: market data are replaced by a synthetic file) |
-| `make lint` | Static analysis and format check (ruff) |
-| `make check` | `lint` + `test`, as in the CI |
-| `make format` | Format the code with ruff |
-| `make app` | Start the Streamlit app |
-| `make lock` | Re-resolve `requirements-dev.txt` into `requirements-lock.txt` after changing a dependency |
-
-**VS Code.** After `make setup`, run *Python: Select Interpreter* (Cmd/Ctrl+Shift+P) and choose
-`./.venv/bin/python` (marked "Recommended" when the folder is open). The integrated terminal and the test
-explorer then use the same environment as `make`.
-
-### Viewing the results vs recomputing them
-
-* **Viewing** needs nothing but the repository: the results are committed (`results/tables`, `results/figures`,
-  `paper/main.pdf`), and the app reads them. Bloomberg and TPI files are not needed.
-* **Recomputing** (`make run` or `make quick`) needs the licensed Bloomberg export in `data/raw/` (see
-  "Input data"). Run `make check-data` first: it says what is missing and where the file is expected. TPI is
-  optional: without it the TPI robustness run is skipped (and `results/tables/tpi_targets.csv` is not refreshed).
-  The seed is fixed (`src/config.py`), so the same inputs give the same numbers.
-* Recomputing does **not** recompile the PDF. After `make run`, compile `paper/main.tex` (the LaTeX rows in
-  `paper/tables/` are updated by the run) and copy the result to `docs/paper.pdf` if the project page must follow.
-
-### Environment
+* **Viewing** the results needs nothing but the repository: they are committed (`results/tables`, `results/figures`,
+  `paper/main.pdf`), and the site reads them.
+* **Recomputing** needs the licensed Bloomberg export in `data/raw/` (see "Input data"); TPI is optional (without
+  it the TPI robustness run is skipped). Recomputing does not recompile the PDF: compile `paper/main.tex` after a
+  run (the LaTeX rows in `paper/tables/` are updated by it).
 
 | File | Content |
 |---|---|
 | `requirements.txt` | Pipeline dependencies (version ranges) |
-| `app/requirements.txt` | App dependencies, pinned (installed by Streamlit Community Cloud) |
+| `app/requirements.txt` | Site dependencies, pinned (installed by Streamlit Community Cloud) |
 | `requirements-dev.txt` | Both, plus pytest and ruff |
-| `requirements-lock.txt` | Exact versions of everything, generated by `make lock`; installed by `make setup` and the CI |
-| `pyproject.toml` | Configuration of ruff (lint and format) and pytest |
+| `requirements-lock.txt` | Exact versions of everything; installed by the CI |
+| `pyproject.toml` | Configuration of ruff and pytest |
 
-The lock file was generated with Python 3.10; the pinned versions have wheels for Python 3.10 to 3.13.
-The scientific modules of `src/` are lint-checked but keep their original layout (they are listed under
-`[tool.ruff.format] exclude`), so that formatting never hides a real change in a review.
+## Project site
 
-## Streamlit app (guided tour)
-
-Languages: the code, this README and the paper are in English; the app interface (a requirement for its
-audience) and the review notes `NOTES_SCIENTIFIQUES.md` are in French, keeping the English technical terms
-(Climate VaR, pass-through, carbon beta).
-
-`app/streamlit_app.py` is a guided tour in six numbered steps (in French): the question, the data, the method,
-an explorer of the results (filters by sector, company and scenario, interactive charts with their intervals,
-CSV export of the filtered rows), the conclusions and limits, and the paper (`paper/main.pdf`, embedded, with a
-download button and a link to the online copy as a fallback).
+The project site is a Streamlit app (`app/streamlit_app.py`), deployed on Streamlit Community Cloud at
+https://who-pays-for-carbon.streamlit.app. It follows the paper: overview with the main figure, data, method with
+the equations, an explorer of the exposure results (filters by sector, company and scenario, intervals, CSV
+export), what share prices imply (implied pass-through, carbon betas, pricing gap and a calculator for one
+company's bill), conclusions and limitations, and the paper itself with its citation.
 
 * Every number comes from `results/tables/*.csv`, `summary.json`, `data/mappings/universe.csv`, the registry
   columns of `data/processed/companies.csv`, or the assumptions in `src/config.py`; no figure is typed into the
-  interface. The explanatory text is written by hand; the few interpretive sentences of the conclusions page are
-  shown only when the results support them (conditions in `app/steps.py`, e.g. `_reading`). Only the scenarios
-  present in `stage1_exposure.csv` are offered, and nothing is interpolated.
-* The pipeline is never run by the app. Files are read through `st.cache_data` with the file's modification
-  time and size in the cache key, so a new `make run` is picked up on the next interaction.
+  interface. Interpretive sentences are shown only when the results support them (`_reading` in `app/steps.py`).
+* The pipeline is never run by the site, and raw licensed files are never read or offered for download.
 * A missing or malformed result file produces an explicit message on the page concerned; nothing is invented.
-* Raw licensed files are never read or offered for download.
-
-### Preparing a Streamlit Community Cloud deployment (not done)
-
-1. Push the branch to GitHub (the app needs only versioned files).
-2. On share.streamlit.io, *Create app* from the repository, branch of your choice, main file
-   `app/streamlit_app.py`, and Python 3.11 or 3.12 in *Advanced settings*.
-3. Streamlit Cloud installs `app/requirements.txt` (next to the main file) and reads `.streamlit/config.toml`
-   (theme). No secret is needed.
-
-### The static site in `docs/`
-
-`docs/index.html` is the project page published with GitHub Pages
-(https://adrienlabergere-creator.github.io/who-pays-for-carbon/): a static, single-page summary of the paper with
-interactive figures, and `docs/paper.pdf`, a copy of `paper/main.pdf`. It is kept as is. The Streamlit app is the
-richer, data-driven companion: it reads the result files directly, lets the reader filter and download them, and
-follows a step-by-step tour. The app always shows `paper/main.pdf` and warns if `docs/paper.pdf` differs from it.
+* `docs/index.html` (GitHub Pages) redirects to the site.
 
 ## Pipeline
 
 | Step | Module | What it does |
 |---|---|---|
-| 0 | `src/inputs.py` | Checks files, sheets and columns, then identifiers, matches between tables and finite values, before anything is written (`make check-data`). |
+| 0 | `src/inputs.py` | Checks files, sheets and columns, then identifiers, matches between tables and finite values, before anything is written (`python main.py --check-data`). |
 | 1 | `src/data_processing.py`, `src/uk_ets.py`, `src/tpi.py` | Reads the EU ETS and UK ETS registry files, recovers complete 2025 emissions, maps accounts to listed groups (`data/mappings/operator_to_company.csv`), joins Bloomberg market data (EUR) and TPI company targets. |
 | 1b | `src/validation.py` | Cross-check of cement emissions and plant ownership against Climate TRACE. |
 | 2 | `src/carbon_price.py` | EUA price model: log-normal random walk with the volatility of 52-week changes of the EUA future (Student-t shocks as a robustness check), centred on the futures curve or on 50 / 100 / 150 EUR/t in 2030; out-of-sample back-test. |
@@ -173,9 +126,6 @@ The registry files can be downloaded again from the Union Registry page of the E
   meeting their TPI targets (which need 2-3 times the intensity cuts achieved since 2019).
 
 ## Known limitations
-
-Points found while reviewing the code (none changes the results as committed) are listed in
-[`NOTES_SCIENTIFIQUES.md`](NOTES_SCIENTIFIQUES.md).
 
 Anything that makes high-exposure firms gain when the EUA rises (activity, CBAM protection) is read as pass-through: an
 event study on ETS and CBAM announcements would isolate it. No demand response to higher prices; static EBITDA and EV;

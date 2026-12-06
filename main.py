@@ -264,7 +264,7 @@ def main(quick=False):
 def check_data() -> int:
     report = inputs.check_all()
     print(report.text())
-    print("OK: inputs ready for `make run`" if report.ok else "FAILED: fix the errors above before running")
+    print("OK: inputs ready for `python main.py`" if report.ok else "FAILED: fix the errors above before running")
     return 0 if report.ok else 1
 
 

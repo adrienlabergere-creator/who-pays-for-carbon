@@ -43,6 +43,9 @@ SPECS: dict[str, TableSpec] = {
             "cvar_p50",
             "cvar_p95",
             "pv_net_meur_p50",
+            "pv_paid_meur_p50",
+            "pv_opp_meur_p50",
+            "mcap_meur",
             "p_stranded_2035",
             "stranded_year_p50",
             "net_debt_ebitda_now",
@@ -128,34 +131,34 @@ def read_table(name: str) -> pd.DataFrame:
     """Read and check one table. Raises ResultError with a readable message (never returns invented data)."""
     spec = SPECS[name]
     if not spec.path.exists():
-        raise ResultError(f"fichier absent : {_rel(spec.path)}")
+        raise ResultError(f"missing file: {_rel(spec.path)}")
     try:
         df = pd.read_csv(spec.path)
     except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as err:
-        raise ResultError(f"fichier illisible : {_rel(spec.path)} ({err})") from err
+        raise ResultError(f"unreadable file: {_rel(spec.path)} ({err})") from err
     missing = [c for c in spec.columns if c not in df.columns]
     if missing:
-        raise ResultError(f"{_rel(spec.path)} : colonnes manquantes {missing}")
+        raise ResultError(f"{_rel(spec.path)}: missing columns {missing}")
     if df.empty:
-        raise ResultError(f"{_rel(spec.path)} : aucune ligne")
+        raise ResultError(f"{_rel(spec.path)}: no rows")
     for col in spec.finite:
         values = pd.to_numeric(df[col], errors="coerce")
         bad = int((~np.isfinite(values)).sum())
         if bad:
-            raise ResultError(f"{_rel(spec.path)} : {bad} valeur(s) manquante(s) ou non numérique(s) dans {col}")
+            raise ResultError(f"{_rel(spec.path)}: {bad} missing or non-numeric value(s) in {col}")
     return df[list(spec.columns) + [c for c in df.columns if c not in spec.columns]]
 
 
 def read_summary() -> dict:
     if not SUMMARY.exists():
-        raise ResultError(f"fichier absent : {_rel(SUMMARY)}")
+        raise ResultError(f"missing file: {_rel(SUMMARY)}")
     try:
         data = json.loads(SUMMARY.read_text())
     except json.JSONDecodeError as err:
-        raise ResultError(f"{_rel(SUMMARY)} n'est pas un JSON valide ({err})") from err
+        raise ResultError(f"{_rel(SUMMARY)} is not valid JSON ({err})") from err
     missing = [k for k in SUMMARY_KEYS if k not in data]
     if missing:
-        raise ResultError(f"{_rel(SUMMARY)} : clés manquantes {missing}")
+        raise ResultError(f"{_rel(SUMMARY)}: missing keys {missing}")
     return data
 
 
@@ -168,24 +171,23 @@ def status() -> pd.DataFrame:
             state = "ok"
         except ResultError as err:
             state = str(err)
-        rows.append({"fichier": _rel(spec.path), "état": state})
+        rows.append({"file": _rel(spec.path), "state": state})
     return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------- labels (derived from the data, not typed in)
 SCENARIO_RE = re.compile(r"^(Low|Central|High) \((\d+(?:\.\d+)?) EUR/t in (\d{4})\)$")
-LEVEL_FR = {"Low": "Bas", "Central": "Central", "High": "Haut"}
 
 
 def scenario_label(name: str) -> str:
-    """French label for a scenario name of stage1_exposure.csv; unknown names are shown unchanged."""
+    """Display label for a scenario name of stage1_exposure.csv; unknown names are shown unchanged."""
     if name == "Market":
-        return "Marché (courbe des futures EUA)"
+        return "Futures curve (market)"
     m = SCENARIO_RE.match(name)
     if not m:
         return name
     level, price, year = m.groups()
-    return f"{LEVEL_FR[level]} : {price} €/t en {year}"
+    return f"{level}: {price} EUR/t in {year}"
 
 
 def scenario_order(names) -> list[str]:
@@ -212,6 +214,6 @@ def filter_exposure(stage1: pd.DataFrame, sectors=None, companies=None, scenario
         m &= stage1["company"].isin(companies)
     if scenario is not None:
         if scenario not in set(stage1["scenario"]):
-            raise ResultError(f"scénario non calculé : {scenario}")
+            raise ResultError(f"scenario not computed: {scenario}")
         m &= stage1["scenario"] == scenario
     return stage1[m]
