@@ -1,5 +1,5 @@
 # Everything for development: pipeline + app + tests and static analysis.
-# `make lock` resolves this file into requirements-lock.txt (exact versions, used by `make setup`).
+# requirements-lock.txt holds the exact versions of a fresh install of this file (`pip freeze`), used by the CI.
 -r requirements.txt
 streamlit[pdf]>=1.50
 plotly>=5.20

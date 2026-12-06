@@ -1,6 +1,6 @@
 # Tool configuration. Dependencies live in the requirements files (see README, "Environment"):
 #   requirements.txt      pipeline (computation)      app/requirements.txt   Streamlit app
-#   requirements-dev.txt  both + tests and linting    requirements-lock.txt  exact versions used by `make setup`
+#   requirements-dev.txt  both + tests and linting    requirements-lock.txt  exact versions (used by the CI)
 [project]
 name = "who-pays-for-carbon"
 version = "1.0.0"

@@ -249,12 +249,5 @@ def write(built: Built, paths) -> None:
     built.coverage.to_csv(paths.tables / "coverage.csv")
 
 
-def build(paths=None) -> pd.DataFrame:
-    """Assemble the company table and write it with its audit tables (reference folders by default)."""
-    built = assemble()
-    write(built, paths or C.output_paths())
-    return built.companies
-
-
 if __name__ == "__main__":
     print(assemble().companies.head())

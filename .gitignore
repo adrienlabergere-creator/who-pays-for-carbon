@@ -30,9 +30,8 @@ __pycache__/
 data/raw/bloomberg_export_*.xlsx
 data/raw/tpi/
 
-# Outputs of `make quick` (never versioned) and the temporary environment of `make lock`
+# Outputs of `python main.py --quick` (never versioned)
 results/quick/
-.venv-lock/
 
 # Tool caches
 .pytest_cache/
