@@ -22,6 +22,7 @@ import pandas as pd
 
 from src import carbon_beta, carbon_price, data_processing, exposure, inputs, report_tables, validation, valuation
 from src import config as C
+from src import robustness as firm_level  # main.py has its own robustness() step
 from src import visualization as viz
 
 log = logging.getLogger("pipeline")
@@ -130,7 +131,7 @@ def market_tests(companies, stage1_tab, paths):
     gap = carbon_beta.pricing_gap(companies, stage1_tab, ipt)
     gap.to_csv(paths.tables / "pricing_gap.csv", index=False)
     summary["pricing_gap_median"] = gap.groupby("sector")["pricing_gap"].median().round(3).to_dict()
-    return {"cbr": cbr, "ls": ls, "gap": gap, "summary": summary}
+    return {"cbr": cbr, "ls": ls, "gap": gap, "ipt": ipt, "summary": summary}
 
 
 def data_checks(companies, paths, models):
@@ -247,6 +248,10 @@ def main(quick=False):
     summary.update(market["summary"])
     summary.update(data_checks(companies, paths, test["models"]))
     summary.update(robustness(companies, stage1_tab, cal, market["cbr"]["panel"], size, paths))
+    log.info("    firm-level pass-through, leave-one-out, price-drift and pass-through variants ...")
+    rob_firms, rob_sector, _ = firm_level.run(companies, stage1_tab, market["cbr"]["betas"], market["ipt"],
+                                               n=size.sims, tables=paths.tables, cal=cal)
+    viz.firm_pass_through_chart(rob_firms, rob_sector, out_dir=paths.figures)
 
     log.info("4/5 Sensitivity runs ...")
     summary.update(sensitivity(companies, stage1_tab, test["models"], cal, size, paths))

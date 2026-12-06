@@ -70,6 +70,7 @@ company's bill), conclusions and limitations, and the paper itself with its cita
 | 3 | `src/exposure.py` | **Stage 1.** Monte Carlo (5,000 draws) of net carbon cost 2026-2035: EU and UK allowances, free allocation and CBAM, ReFuelEU / UK SAF mandates, FuelEU Maritime, and pass-through of the opportunity cost of all allowances (calibrated on ex-post studies). Outputs cost/EBITDA 2030 and **Climate VaR** (PV / EV). |
 | 4 | `src/valuation.py` | Test 1 (levels): log forward EV/EBITDA on -log(1 + Climate VaR) with controls; bootstrap and Monte Carlo propagation. |
 | 4b | `src/carbon_beta.py` | Test 2 (weekly returns 2021-2026): pooled carbon-beta test (kappa), **market-implied pass-through by sector**, pricing gap, sector-neutral long/short portfolio. Firm-specific market, Brent and TTF loadings; s.e. clustered by week. |
+| 4c | `src/robustness.py` | Firm-level implied pass-through, leave-one-out and heterogeneity test, martingale-consistent price drift, cost model at the market-implied pass-through. Runs from the committed outputs: `python -m src.robustness`. |
 | 5 | `src/visualization.py`, `src/report_tables.py` | Figures (`results/figures/`) and LaTeX tables for the paper (`paper/tables/`). |
 
 All modelling assumptions (distributions, pass-through ranges with their sources, CBAM factors, SAF premia, discount
@@ -102,6 +103,7 @@ The registry files can be downloaded again from the Union Registry page of the E
   year, pro-forma leverage, by company and scenario. This is the exposure table of the role (also shown in an interactive
   dashboard built from these CSVs).
 * `results/tables/implied_pass_through.csv`, `pricing_gap.csv`: market-implied pass-through by sector and pricing gap by firm.
+* `results/tables/firm_pass_through.csv`, `pass_through_sector_ivw.csv`, `pass_through_leave_one_out.csv`, `robustness_variants.csv`: firm-level pass-through and robustness variants (`src/robustness.py`).
 * `results/tables/regressions.csv`, `summary.json`, `theta_draws.csv`: pricing test.
 * `results/tables/mispricing.csv`: scores, their decomposition (valuation residual and carbon adjustment), intervals and signals.
 * `results/tables/sensitivity.csv`: discount rate 6% / 10%.

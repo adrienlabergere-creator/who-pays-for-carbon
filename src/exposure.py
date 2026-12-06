@@ -16,13 +16,15 @@ from . import carbon_price as cp
 from . import config as C
 
 
-def pass_through_range(row) -> tuple[float, float]:
-    """Uniform (low, high) pass-through range assumed for a company (sector, shipping segment, network carrier)."""
+def pass_through_range(row, table=None) -> tuple[float, float]:
+    """Uniform (low, high) pass-through range assumed for a company (sector, shipping segment, network carrier).
+    `table` replaces config.PASS_THROUGH (robustness runs)."""
+    table = C.PASS_THROUGH if table is None else table
     if row["sector"] == "shipping":
-        return C.PASS_THROUGH[C.SHIPPING_SEGMENT[row["company"]]]
+        return table[C.SHIPPING_SEGMENT[row["company"]]]
     if row["sector"] == "aviation" and row["company"] in C.NETWORK_CARRIERS:
-        return C.PASS_THROUGH["aviation_network"]
-    return C.PASS_THROUGH[row["sector"]]
+        return table["aviation_network"]
+    return table[row["sector"]]
 
 
 def _discount(years, r):
@@ -43,7 +45,7 @@ def _linear(table, years):
     return np.interp(years, ks, [table[k] for k in ks])
 
 
-def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=False):
+def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=False, pass_through=None):
     """Returns net and gross yearly costs, their PVs, and the PV of the allowance (carbon-price-linked) part.
     tpi_decline=True replaces the sector decline distribution by the firm's TPI target, where it has one."""
     n = prices.shape[0]
@@ -83,7 +85,7 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=Fa
         premium = rng.uniform(*C.FUELEU_PREMIUM_EUR_T, n)[:, None]
         other = emis * (target / C.FUELEU_BIO_SAVING)[None, :] * premium / C.CO2_PER_T_FUEL
     gross = allowance + other
-    pt = rng.uniform(*pass_through_range(row), n)[:, None]
+    pt = rng.uniform(*pass_through_range(row, pass_through), n)[:, None]
     disc = _discount(years, r)
     dd = d[:, 0]
 
@@ -99,11 +101,14 @@ def simulate_ets_firm(row, years, prices, rng, r=C.DISCOUNT_RATE, tpi_decline=Fa
 
 
 def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DISCOUNT_RATE,
-        keep_draws_for="Market", price_shocks=None, tpi_decline=None, cal=None):
+        keep_draws_for="Market", price_shocks=None, tpi_decline=None, cal=None,
+        mean_correction=None, pass_through=None):
     """Returns (summary table, draws, calibration) where draws[company] holds the Climate VaR and cost/EBITDA
     draws of the scenario `keep_draws_for` (used by Stage 2 to propagate the uncertainty).
     price_shocks / tpi_decline default to config.PRICE_SHOCKS / config.TPI_DECLINE; robustness runs pass them
-    explicitly instead of changing the global configuration. `cal` reuses an existing price calibration."""
+    explicitly instead of changing the global configuration. `cal` reuses an existing price calibration.
+    mean_correction (Market mean path = futures curve) and pass_through (replacement for config.PASS_THROUGH) are
+    likewise explicit overrides for the robustness runs."""
     price_shocks = C.PRICE_SHOCKS if price_shocks is None else price_shocks
     tpi_decline = C.TPI_DECLINE if tpi_decline is None else tpi_decline
     cal = cp.calibrate() if cal is None else cal
@@ -111,10 +116,10 @@ def run(companies: pd.DataFrame, scenarios=None, n=C.N_SIMS, seed=C.SEED, r=C.DI
     rows, draws = [], {}
     for s in scenarios:
         rng = np.random.default_rng(seed)                  # same random numbers in every scenario (common shocks)
-        years, prices = cp.simulate_paths(s, n, rng, cal, shocks=price_shocks)
+        years, prices = cp.simulate_paths(s, n, rng, cal, shocks=price_shocks, mean_correction=mean_correction)
         k = list(years).index(C.KEY_YEAR)
         for _, row in companies.iterrows():
-            out = simulate_ets_firm(row, years, prices, rng, r=r, tpi_decline=tpi_decline)
+            out = simulate_ets_firm(row, years, prices, rng, r=r, tpi_decline=tpi_decline, pass_through=pass_through)
             net, gross, pv, pv_gross, pv_allow, pv_other, pv_paid, pv_opp = out
             ratio = net[:, k] / row["ebitda_eur"]
             # stranded-asset indicator: first year the median path of net cost / EBITDA crosses the threshold,
