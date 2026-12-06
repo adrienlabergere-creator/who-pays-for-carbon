@@ -74,7 +74,7 @@ def test_validation_catches_unknown_sector_and_unmapped_company():
 
 
 def test_main_checks_mappings_before_writing(tmp_path, synthetic_raw, isolated_outputs, monkeypatch):
-    """`make run` stops on an inconsistent mapping, as `make check-data` does."""
+    """`main.py` stops on an inconsistent mapping, as `main.py --check-data` does."""
     mappings = tmp_path / "mappings"
     mappings.mkdir()
     uni = pd.read_csv(C.MAPPINGS / "universe.csv")

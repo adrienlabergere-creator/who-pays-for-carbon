@@ -1,4 +1,4 @@
-# Streamlit app only. Streamlit Community Cloud installs this file because it sits next to streamlit_app.py.
+# Site only. Streamlit Community Cloud installs this file because it sits next to streamlit_app.py.
 # The app reads the CSV/JSON results and never runs the pipeline, so scipy/statsmodels are not needed here.
 streamlit[pdf]==1.65.0
 pandas==2.3.3

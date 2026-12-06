@@ -1,4 +1,4 @@
-# Used by `make app` and by Streamlit Community Cloud
+# Used by `streamlit run app/streamlit_app.py` and by Streamlit Community Cloud
 [theme]
 base = "light"
 primaryColor = "#d9480f"
