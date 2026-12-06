@@ -27,6 +27,7 @@ def exposure_table(stage1: pd.DataFrame, mis: pd.DataFrame, out=OUT):
         cells.append(f"{short.get(comp, comp)} & {_pct(r['cost_ebitda_p50'])} & {_pct(r['cvar_p50'])} "
                      f"[{_pct(r['cvar_p5'], 0)}, {_pct(r['cvar_p95'], 0)}] & "
                      f"{_pct(piv.loc[(sec, comp), 'Low (50 EUR/t in 2030)'])} & "
+                     f"{_pct(piv.loc[(sec, comp), 'Central (100 EUR/t in 2030)'])} & "
                      f"{_pct(piv.loc[(sec, comp), 'High (150 EUR/t in 2030)'])}")
     cut = next(i for i, c in enumerate(cells) if c.startswith("\\textit{Shipping}"))
     left, right = cells[:cut], cells[cut:]
