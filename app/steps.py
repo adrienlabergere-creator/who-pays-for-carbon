@@ -981,7 +981,7 @@ def step_conclusions() -> None:
             + "."
         )
     if gap is not None:
-        g = gap[~gap["company"].isin(EXCLUDED)].groupby("sector")["pricing_gap"].median()
+        g = gap.groupby("sector")["pricing_gap"].median()
         items.append(
             "Median pricing gap: "
             + ", ".join(f"{sector_label(s).lower()} {pct(v, 0)}" for s, v in g.items())
