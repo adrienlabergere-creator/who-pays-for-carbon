@@ -7,7 +7,8 @@
    The inverse-variance average by sector reproduces the pooled estimate and shows which firms carry it.
    Leave-one-out and a Cochran Q test (do the firms of a sector agree?) follow.
 2. Price model: martingale-consistent "Market" scenario (mean path = futures curve, not median path).
-3. Cost model at the market-implied pass-through instead of the literature range.
+3. Cost model at the market-implied pass-through (90% CI of the sector estimate) instead of the literature range.
+4. Pricing gap built from the firm-level estimates (the sector pass-through is their inverse-variance average).
 """
 
 import json
@@ -16,9 +17,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from . import carbon_beta, exposure
 from . import carbon_price as cp
 from . import config as C
-from . import exposure
 
 
 def firm_pass_through(betas: pd.DataFrame, stage1: pd.DataFrame) -> pd.DataFrame:
@@ -76,6 +77,18 @@ def leave_one_out(firms: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+CI_INFLATION = 1.7  # pooled clustered s.e. / inverse-variance s.e. was 1.6 (aviation), 1.7 (cement), 1.3 (shipping)
+
+
+def pricing_gap(sector_est: pd.DataFrame, stage1: pd.DataFrame, companies: pd.DataFrame) -> pd.DataFrame:
+    """Pricing gap G_i = (pi_sector - pi_mid_i) x PV_opp_i / MC_i (carbon_beta.pricing_gap). The sector pi is the
+    inverse-variance average of the firm estimates (it replicates the pooled regression of main.py to within 0.01);
+    its s.e. is inflated by CI_INFLATION because that s.e. ignores that all firms react to the same weekly news."""
+    est = sector_est[sector_est["variant"] == "all firms"]
+    ipt = pd.DataFrame({"sector": est["sector"], "implied_pass_through": est["pi"], "se": est["se"] * CI_INFLATION})
+    return carbon_beta.pricing_gap(companies, stage1, ipt)
+
+
 def _calibration() -> dict:
     """Price calibration from the Bloomberg weekly file if present, else the sigma saved in summary.json (the other
     entries are only used by the Student-t option, which these runs do not use)."""
@@ -92,7 +105,7 @@ def _median_cvar(stage1: pd.DataFrame) -> pd.Series:
 
 
 def price_and_pass_through_variants(
-    companies: pd.DataFrame, implied: pd.DataFrame, n=C.N_SIMS, cal: dict | None = None
+    companies: pd.DataFrame, sector_est: pd.DataFrame, n=C.N_SIMS, cal: dict | None = None
 ) -> pd.DataFrame:
     """Median Climate VaR by sector (Market scenario) and number of firms with P(stranded) > 50%
     (Market and 150 EUR/t)."""
@@ -117,9 +130,10 @@ def price_and_pass_through_variants(
     s1, _, _ = exposure.run(companies, n=n, cal=cal, mean_correction=True)
     record("mean price path = futures curve", s1)
     table = dict(C.PASS_THROUGH)
-    ip = implied.set_index("sector")
+    ip = sector_est[sector_est["variant"] == "all firms"].set_index("sector")
     for sec in ("cement", "aviation"):
-        rng_ = (float(ip.loc[sec, "ci90_low"]), float(ip.loc[sec, "ci90_high"]))
+        half = 1.645 * CI_INFLATION * ip.loc[sec, "se"]
+        rng_ = (float(ip.loc[sec, "pi"] - half), float(ip.loc[sec, "pi"] + half))
         table[sec] = rng_
         if sec == "aviation":
             table["aviation_network"] = rng_
@@ -128,13 +142,12 @@ def price_and_pass_through_variants(
     return pd.DataFrame(out)
 
 
-def run(companies=None, stage1=None, betas=None, implied=None, n=C.N_SIMS, tables=None, cal=None):
-    """Write firm_pass_through.csv, pass_through_sector_ivw.csv, pass_through_leave_one_out.csv and
+def run(companies=None, stage1=None, betas=None, n=C.N_SIMS, tables=None, cal=None):
+    """Write firm_pass_through.csv, pass_through_sector_ivw.csv, pass_through_leave_one_out.csv, pricing_gap.csv and
     robustness_variants.csv to `tables` (results/tables by default)."""
     tables = C.TABLES if tables is None else tables
     stage1 = stage1 if stage1 is not None else pd.read_csv(C.TABLES / "stage1_exposure.csv")
     betas = betas if betas is not None else pd.read_csv(C.TABLES / "carbon_betas.csv")
-    implied = implied if implied is not None else pd.read_csv(C.TABLES / "implied_pass_through.csv")
     companies = companies if companies is not None else pd.read_csv(C.PROCESSED / "companies.csv")
     firms = firm_pass_through(betas, stage1)
     firms.to_csv(tables / "firm_pass_through.csv", index=False)
@@ -142,9 +155,11 @@ def run(companies=None, stage1=None, betas=None, implied=None, n=C.N_SIMS, table
     sec["variant"] = "all firms"
     ex = sector_estimates(firms, exclude=list(C.EXCLUDE_FROM_REGRESSION))
     ex["variant"] = "without " + ", ".join(C.EXCLUDE_FROM_REGRESSION)
-    pd.concat([sec, ex]).to_csv(tables / "pass_through_sector_ivw.csv", index=False)
+    both = pd.concat([sec, ex])
+    both.to_csv(tables / "pass_through_sector_ivw.csv", index=False)
     leave_one_out(firms).to_csv(tables / "pass_through_leave_one_out.csv", index=False)
-    var = price_and_pass_through_variants(companies, implied, n=n, cal=cal)
+    pricing_gap(both, stage1, companies).to_csv(tables / "pricing_gap.csv", index=False)
+    var = price_and_pass_through_variants(companies, both, n=n, cal=cal)
     var.to_csv(tables / "robustness_variants.csv", index=False)
     return firms, sec, var
 

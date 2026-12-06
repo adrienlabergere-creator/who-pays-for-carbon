@@ -131,7 +131,7 @@ def market_tests(companies, stage1_tab, paths):
     gap = carbon_beta.pricing_gap(companies, stage1_tab, ipt)
     gap.to_csv(paths.tables / "pricing_gap.csv", index=False)
     summary["pricing_gap_median"] = gap.groupby("sector")["pricing_gap"].median().round(3).to_dict()
-    return {"cbr": cbr, "ls": ls, "gap": gap, "ipt": ipt, "summary": summary}
+    return {"cbr": cbr, "ls": ls, "gap": gap, "summary": summary}
 
 
 def data_checks(companies, paths, models):
@@ -249,8 +249,13 @@ def main(quick=False):
     summary.update(data_checks(companies, paths, test["models"]))
     summary.update(robustness(companies, stage1_tab, cal, market["cbr"]["panel"], size, paths))
     log.info("    firm-level pass-through, leave-one-out, price-drift and pass-through variants ...")
-    rob_firms, rob_sector, _ = firm_level.run(companies, stage1_tab, market["cbr"]["betas"], market["ipt"],
-                                               n=size.sims, tables=paths.tables, cal=cal)
+    rob_firms, rob_sector, _ = firm_level.run(companies, stage1_tab, market["cbr"]["betas"], n=size.sims,
+                                               tables=paths.tables, cal=cal)
+    # the pricing gap is rebuilt from the firm-level estimates (the sector pass-through is their inverse-variance
+    # average, which replicates the pooled regression above); this replaces the gap written by market_tests
+    gap = pd.read_csv(paths.tables / "pricing_gap.csv")
+    summary["pricing_gap_median"] = gap.groupby("sector")["pricing_gap"].median().round(3).to_dict()
+    summary["pass_through_firm_level"] = rob_sector.round(4).to_dict(orient="records")
     viz.firm_pass_through_chart(rob_firms, rob_sector, out_dir=paths.figures)
 
     log.info("4/5 Sensitivity runs ...")

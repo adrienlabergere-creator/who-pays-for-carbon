@@ -41,6 +41,23 @@ def test_leave_one_out_drops_the_named_firm():
     assert abs(loo.loc["a", "pi"] - 2.5) < 1e-9 and abs(loo.loc["c", "pi"] - 1.5) < 1e-9
 
 
+def test_pricing_gap_uses_the_firm_level_sector_estimate():
+    companies = pd.DataFrame({"company": ["TestCement"], "sector": ["cement"]})
+    s1 = pd.DataFrame(
+        {
+            "scenario": "Market",
+            "company": ["TestCement"],
+            "sector": "cement",
+            "pv_opp_meur_p50": [50.0],
+            "mcap_meur": [100.0],
+        }
+    )
+    est = pd.DataFrame({"sector": ["cement"], "pi": [0.7], "se": [0.1], "variant": "all firms"})
+    g = robustness.pricing_gap(est, s1, companies).iloc[0]
+    assert abs(g["pricing_gap"] - (0.7 - 0.3) * 0.5) < 1e-9  # midpoint of (0.2, 0.4) is 0.3
+    assert abs(g["pricing_gap_ci90_high"] - g["pricing_gap"] - 1.645 * 0.1 * robustness.CI_INFLATION * 0.5) < 1e-9
+
+
 def test_pass_through_override_does_not_touch_the_configuration():
     row = pd.Series({"company": "TestCement", "sector": "cement"})
     before = dict(C.PASS_THROUGH)
